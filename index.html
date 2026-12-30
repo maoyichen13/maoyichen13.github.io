@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>小屁孩的安全博客 - 渗透测试 | 漏洞分析 | 安全研究 | 免杀对抗</title><meta name="author" content="小屁孩"><meta name="copyright" content="小屁孩"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="渗透测试、安全研究、免杀对抗、漏洞分析">
+<meta property="og:type" content="website">
+<meta property="og:title" content="小屁孩的安全博客">
+<meta property="og:url" content="https://www.xiaopihai.online/index.html">
+<meta property="og:site_name" content="小屁孩的安全博客">
+<meta property="og:description" content="渗透测试、安全研究、免杀对抗、漏洞分析">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://www.xiaopihai.online/img/TX.jpg">
+<meta property="article:author" content="小屁孩">
+<meta property="article:tag" content="Web安全">
+<meta property="article:tag" content="安全研究">
+<meta property="article:tag" content="渗透测试">
+<meta property="article:tag" content="漏洞分析">
+<meta property="article:tag" content="红队">
+<meta property="article:tag" content="网络安全">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www.xiaopihai.online/img/TX.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "小屁孩的安全博客",
+  "alternateName": [
+    "渗透测试 | 漏洞分析 | 安全研究 | 免杀对抗",
+    "www.xiaopihai.online"
+  ],
+  "url": "https://www.xiaopihai.online/"
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://www.xiaopihai.online/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1a1a')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '小屁孩的安全博客',
+  isHighlightShrink: false,
+  isToc: false,
+  pageType: 'home'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="full_page" id="page-header" style="background-image: url(/img/BJ.webp);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">小屁孩的安全博客</span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="site-info"><h1 id="site-title">小屁孩的安全博客</h1><div id="typed-text"></div><a id="banner-button" href="#content-inner"><i class="fas fa-angles-down"></i> 开始探索</a></div><div id="scroll-down"><i class="fas fa-angle-down scroll-down-effects"></i></div></header><main class="layout" id="content-inner"><div class="recent-posts nc" id="recent-posts"><div class="recent-post-items"><div class="recent-post-item"><div class="post_cover left"><a href="/2026/12/30/12-apk-unpacking/" title="记一次对某 App 进行脱壳"><img class="post-bg" src="/img/WZ16.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="记一次对某 App 进行脱壳"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/12/30/12-apk-unpacking/" title="记一次对某 App 进行脱壳">记一次对某 App 进行脱壳</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="content"> 说明：本文记录的是一次静态脱壳的通用思路与排查方法，不出现具体厂商、包名与第三方数据，代码里的路径均为占位。  这次的目标是一个加固过的 App。最后没上动态调试，也没碰运行时 dump，只靠文件头、魔数和几个 Python 脚本就把真 DEX 全部切了出来。把过程记下来，重点不是「脱壳」这个结果，而是每一步怎么从现象推出假设、再用什么证据验证。 先看文件结构把 APK 解压后按大小排序，先看几个大文件：     文件 大小 含义    classes.dex 57,344 B 只有壳的 stub，jadx 反编译出来只有 4 个 Java 文件，包括 com/security/shell/V5App.java   assets/__version.txt 9 B 内容是 v5.5.73r，应该是壳版本号   assets/__param.data、assets/1b717558 &lt;1KB 壳参数，具体用途没深挖   assets/libinno、assets/libsec 8 B 小标记文件   assets/output-arm64-v8a.data 67,867,2...</div></div></div><div class="recent-post-item"><div class="post_cover right"><a href="/2026/11/30/03-otp-bruteforce-three-failures/" title="验证码爆破的三种&quot;死法&quot;：同一类漏洞，三家公司三种防护水位"><img class="post-bg" src="/img/WZ7.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="验证码爆破的三种&quot;死法&quot;：同一类漏洞，三家公司三种防护水位"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/11/30/03-otp-bruteforce-three-failures/" title="验证码爆破的三种&quot;死法&quot;：同一类漏洞，三家公司三种防护水位">验证码爆破的三种&quot;死法&quot;：同一类漏洞，三家公司三种防护水位</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/%E6%96%B9%E6%B3%95%E8%AE%BA/">方法论</a></span></div><div class="content"> 脱敏声明：本文涉及的三处漏洞均已修复。文中不出现厂商名称、真实域名、接口路径与可执行的请求构造；所有厂商以代号表示（甲方 &#x2F; 乙方 &#x2F; 丙方）。本文是对同类漏洞在不同防护水位下的表现做的横向归纳，不含可操作细节。  TL;DR6 位数字验证码 &#x3D; 100 万种可能。它到底安不安全，完全取决于服务端允不允许你一直试。 我在半年内对三个不同产品测过同一类”OTP 无限制”问题，三家给出的答案分别是：     甲方（活动票务） 乙方（州立公园预订） 丙方（密码管理器）    连续错码 250 次 59 次 第 4 次   服务端锁定 ❌ 无 ❌ 无 ✅ 有   渐进延迟 ❌ 无（恒定 ~550ms） ❌ 无（1.2–2.2s 波动） —   CAPTCHA ❌ 无 ❌ 无 —   错码后 OTP 是否失效 ❌ 不失效 ❌ 不失效 —   结论 可接管 可接管 防护正确   这篇文章不吹”我挖到了几个 OTP 洞”，而是想讲清楚：同样是”没有锁定”，为什么有些是漏洞、有些不是；以及怎么用一个统一的方法把它测清楚。 因为这是我在真实项目里最容易看到的两类误判...</div></div></div><div class="recent-post-item"><div class="post_cover left"><a href="/2026/11/29/10-five-false-negatives/" title="工具骗我的五次：那些让我差点漏掉漏洞的假阴性"><img class="post-bg" src="/img/WZ14.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="工具骗我的五次：那些让我差点漏掉漏洞的假阴性"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/11/29/10-five-false-negatives/" title="工具骗我的五次：那些让我差点漏掉漏洞的假阴性">工具骗我的五次：那些让我差点漏掉漏洞的假阴性</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/%E6%96%B9%E6%B3%95%E8%AE%BA/">方法论</a></span></div><div class="content"> 脱敏声明：文中案例均来自已修复的漏洞项目或纯本地环境验证。不出现厂商名称、真实域名与可复现参数。  写在前面挖洞最贵的成本不是”挖不到”，而是**”以为挖不到”**。 这两件事在体感上完全一样：都是没有任何发现。但前者是目标真的没有洞，后者是工具给了你一个错误的否定答案，然后你信了、收工了、把最有价值的方向丢掉了。 我这半年至少踩了五次。每一次的形状都一样： 123工具返回了一个&quot;看起来像结论&quot;的东西    → 我接受了它    → 实际上它只是&quot;工具在那个条件下无法工作&quot;  这篇文章把五次都记下来，每次给出识别方法和纠正动作。  坑一：curl 对 CDN 站点全是 403，包括公开内容现象我在测一个内容平台的图片权限。命令行的请求全部返回 403。 第一反应是”CDN 有访问控制，很好，没问题”。 错在哪实际上这个站点启用了 Cloudflare 的机器人检测——它连公开作品的图片，用 curl 请求也是 403。 403 在这里的含义不是”你没权限”，是”我不认为你是浏览器”。 我把”不是浏览器”误读成了”已授权”。 更糟的是它还会...</div></div></div><div class="recent-post-item"><div class="post_cover right"><a href="/2026/11/29/02-app-blocked-cdn-didnt/" title="应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次"><img class="post-bg" src="/img/WZ6.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/11/29/02-app-blocked-cdn-didnt/" title="应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次">应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="content"> 脱敏声明：本文所涉漏洞已修复，文中不出现厂商名称、真实域名、可推导的资源路径规则与可枚举 ID。图片为自建测试账号上传的测试用图（无第三方内容）。本文记录的是架构层面的缺陷模式，不构成攻击指引。  TL;DR同一家厂商的两个产品，都在做”内容可见范围”控制：作者可以设定作品只给自己看、只给互相关注的人看、或者公开。 应用层做得很对——访客的权限检查拦得干干净净，未授权访问会被跳到拒绝页。 但图片托管在独立的 CDN 域名上，CDN 完全不看可见性设置。 这是同一个架构缺陷的两次独立出现。第一次我判 Low，第二次同样的根因却是 Medium——差别只在一个地方：图片 URL 能不能被猜出来。 这篇文章讲的就是这个”只差一个变量，危害差一级”的对比，以及它背后那个特别常见的架构问题。  一、先讲这个架构，因为它是土壤这类 UGC 平台（作品、插画、小说、帖子）的典型部署是这样的： 12345678910                    ┌─────────────────┐访问者 ────────────►│ 应用服务器        │  ① 查权限           ...</div></div></div><div class="recent-post-item"><div class="post_cover left"><a href="/2026/11/29/06-duplicate-coupon-redemption/" title="同一张 3 万円优惠券被领了两次：邮件别名与&quot;黑名单记错了对象&quot;"><img class="post-bg" src="/img/WZ10.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="同一张 3 万円优惠券被领了两次：邮件别名与&quot;黑名单记错了对象&quot;"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/11/29/06-duplicate-coupon-redemption/" title="同一张 3 万円优惠券被领了两次：邮件别名与&quot;黑名单记错了对象&quot;">同一张 3 万円优惠券被领了两次：邮件别名与&quot;黑名单记错了对象&quot;</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="content"> 脱敏声明：两个漏洞均已提交并获厂商确认。文中不出现厂商名称、真实域名、真实优惠码、真实邮箱与订单号；平台代号”某日本办公家具电商”，接口以功能名指代。所有”金额”和”补偿机制”的描述仅用于说明经济影响，不含任何可复现的操作路径。  TL;DR同一个站点，我在同一天报了两个洞。它们看起来都像”注册限制被绕过”，但根因完全不同，修好其中一个另一个照样能用：     洞一：邮件别名 洞二：退会黑名单错位    绕过的是什么 邮箱唯一性检查 退会期”同邮箱禁用”记录   手法 注册时的字符串比较没做归一化 退会前改邮箱，让黑名单记错对象   依赖第三方特性 是（邮箱服务商的点号别名） 否（纯站内逻辑）   单循环收益 500 积分 + 3 万円券 同上   可否无限重复 受别名空间限制 无上限   这篇文章的核心不是”我挖到两个洞”，而是：当你发现一个反滥用控制可以被绕过时，第二件事是问”它到底记录了谁”。  一、洞一：反滥用控制对比的是”字符串”，不是”人”1.1 起点：读注册页的原文提示这个电商站做新会员促销：注册送 500 积分，外加一张高额折扣券（每件商品减 3,000 円，最...</div></div></div><div class="recent-post-item"><div class="post_cover right"><a href="/2026/11/26/04-apk-production-gateway-key/" title="从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里"><img class="post-bg" src="/img/WZ8.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/11/26/04-apk-production-gateway-key/" title="从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里">从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="content"> 脱敏声明：该漏洞已由厂商修复。文中不出现厂商名称、真实域名、真实凭据原文、APK 直接下载链。凭据一律以 &lt;REDACTED&gt; 表示，域名为 &lt;PSAPI_HOST&gt;，产品代号”某国家公园预订平台”。文中保留的是方法论与判断信号，不含任何可复现的操作步骤。  TL;DR一个安卓 App 把一组生产后端的 HTTP Basic 认证凭据编译进了 APK。一个 OkHttp 拦截器会给所有发往生产 API 网关的请求自动加上这组凭据。 任何人下载 APK、反编译，就能拿到一组”合法身份”，直接通过美国和加拿大两个生产网关的认证，进而拿到：  84KB 的内部 OpenAPI 全量文档（57 个端点，含 internal/ 目录与”按手机号查客户”的客服契约） Actuator + Prometheus 生产遥测端点  这不是”理论上可能”——每一层我都打了真实的 HTTP 请求，401 对照 → 200 登录 → 文档 → 遥测，全链实测。 这篇文章讲的是怎么找到它的，因为找的过程比洞本身更值得复用。  一、为什么先看 APK这个项目的官方 scope 里，...</div></div></div><div class="recent-post-item"><div class="post_cover left"><a href="/2026/11/25/05-blackbox-hit-whitebox-proof/" title="黑盒命中，白盒坐实：一行 return True 背后的权限缺口"><img class="post-bg" src="/img/WZ9.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="黑盒命中，白盒坐实：一行 return True 背后的权限缺口"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/11/25/05-blackbox-hit-whitebox-proof/" title="黑盒命中，白盒坐实：一行 return True 背后的权限缺口">黑盒命中，白盒坐实：一行 return True 背后的权限缺口</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="content"> 脱敏声明：该漏洞已由厂商修复。文中不出现厂商名称、真实域名、真实邮箱；产品代号”某密码管理器”。代码片段仅为根因结构示意，已改写去除所有业务标识。文中不提供可复现的请求构造。  TL;DR一个密码管理器产品的接口，接受任意邮箱地址作为查询参数，在完全未认证的情况下返回该用户的 passkey 凭据记录和保险库的 KDF 参数。 我先从黑盒发现它（枚举账号 + 读凭据元数据），然后靠它开源的 6 个仓库，在权限类里定位到根因——一个 action 直接 return True。 但这篇想讲的不是”这个洞有多严重”。它是一个信息泄露原语，不是登录绕过，严重度也就是 Medium。真正值得讲的是两件事：  怎么用白盒把一个黑盒发现”钉死”，让 triage 无法用”设计如此”驳回 怎么在报告里划清”我证明了什么 &#x2F; 我没证明什么”，这比洞本身更能体现水平   一、黑盒：先发现”这个接口不该是匿名的”我在测它的 Web 端 API 时，用的是一个很朴素的思路——看哪些接口在未登录状态下不返回 401。 方法就是：带着会话把功能走一遍，抓出所有请求；然后清空所有 Cookie ...</div></div></div><div class="recent-post-item"><div class="post_cover right"><a href="/2026/11/23/07-workspace-id-as-credential/" title="一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队"><img class="post-bg" src="/img/WZ11.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/11/23/07-workspace-id-as-credential/" title="一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队">一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="content"> 脱敏声明：该漏洞提交当日即由厂商修复并复验。文中不出现厂商名称、真实域名、真实 workspace ID、真实 secret；产品代号”某终端安全 SaaS”。所有验证均在我自己的 trial 工作区内完成，未访问任何其他租户数据。文中不含可复现的下载与注册步骤。  TL;DR一个终端安全产品（EDR 类）的 agent 安装包，可以在未认证的情况下按 workspace ID 下载。 而 macOS 安装包里，嵌着一个活的 Fleet enrollment secret。 拿到它意味着：任何人只要知道一个 workspace ID，就能把自己的机器”注册”进那个租户的终端舰队，并且拉走该租户的 osquery 配置。 整个访问控制的唯一载体，是一个 6 字符的 workspace ID —— 而这个 ID 被产品自己的公开前端直接发给未登录访客，至少 52 个可从前端 bundle 里抠出来，还会出现在仪表盘 URL 里。 这是我这半年见过最典型的「把一个标识符当成了一把钥匙」。  一、这个洞是”顺着正常流程”发现的我一开始没想打供应链。我在测这个产品的主 Web 应用，看它...</div></div></div><div class="recent-post-item"><div class="post_cover left"><a href="/2026/11/13/09-frontend-password-check-only/" title="弹窗要密码，后端不验：一个&quot;前端假校验&quot;如何变成永久账号接管"><img class="post-bg" src="/img/WZ13.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="弹窗要密码，后端不验：一个&quot;前端假校验&quot;如何变成永久账号接管"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/11/13/09-frontend-password-check-only/" title="弹窗要密码，后端不验：一个&quot;前端假校验&quot;如何变成永久账号接管">弹窗要密码，后端不验：一个&quot;前端假校验&quot;如何变成永久账号接管</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="content"> 脱敏声明：两个漏洞均已提交。文中不出现厂商名称、真实域名、真实邮箱；厂商代号”某线上医疗服务平台”。文中不含可复现的请求构造。  TL;DR改邮箱这个操作，UI 上明确要求你输入当前密码。 弹窗写得很清楚：”请输入当前密码”。 但后端从头到尾没验过这个密码。它只检查了”你有一个有效会话”，然后把邮箱改掉。 后果不是”改错邮箱”这么简单： 12345拿到任意一个有效会话    →  把邮箱改成自己的    →  用自己的邮箱走&quot;忘记密码&quot;    →  永久接管账号    →  受害者原邮箱从此失效，无法自助找回  这个类型（CWE-602，依赖前端安全控制）看起来”很基础”，但它在真实产品里的出现频率远高于你的预期。而且危害经常是”接管”，不是”信息泄露”。  一、从一个奇怪的弹窗开始我在测这个线上医疗平台的账号设置。它是一个 Nuxt3 前端 + Laravel 后端 + Nova 管理后台的架构，测试环境是专门给 bounty 开的。 改邮箱的入口在”个人资料”页。点进去，弹出一个模态框，里面有三样东西：  新邮箱输入框 “请输入当前密码”输入框 确认按钮...</div></div></div><div class="recent-post-item"><div class="post_cover right"><a href="/2026/11/10/11-403-not-equal-unauthorized/" title="403 不等于未授权：一次我主动撤回的报告"><img class="post-bg" src="/img/WZ15.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="403 不等于未授权：一次我主动撤回的报告"></a></div><div class="recent-post-info"><a class="article-title" href="/2026/11/10/11-403-not-equal-unauthorized/" title="403 不等于未授权：一次我主动撤回的报告">403 不等于未授权：一次我主动撤回的报告</a><div class="article-meta-wrap"><span class="article-meta"><span class="article-meta-separator">|</span><i class="fas fa-inbox"></i><a class="article-meta__categories" href="/categories/%E6%96%B9%E6%B3%95%E8%AE%BA/">方法论</a></span></div><div class="content"> 脱敏声明：本文不涉及任何具体厂商、域名与功能名称。所述产品以”某零售 SaaS”代称。本文讨论的是判断方法，不包含任何可利用细节。相关项目为保密项目，文中不含任何项目特征。  写在前面我写过一份报告，落稿了、准备提交，最后自己撤回了。 原因很简单：我把”鉴权代码路径不一致”当成了”业务未授权”。 这是个很典型的错误，而且越熟练的研究员越容易犯——因为它建立在”我有充分的技术证据”这个前提上，而技术证据在这个场景里恰恰是误导。 这篇讲我做错了什么、怎么发现的、以及”403 不等于未授权”这句话到底什么意思。  一、我当时看到什么那是一个多角色的管理后台。产品里有明确的权限模型：  管理员（Admin）：全权限 收银员&#x2F;普通员工（Cashier）：受限权限，权限点是一份明确的清单  我拿到一个 Cashier 账号，权限清单里没有“管理某一类业务对象”这一项。 然后我做了标准的测试：用 Cashier 的会话去调用”管理这类对象”的接口。 结果：成功。 返回 200，对象被创建了。 接着我做了一套非常完整的对照——这套对照现在看起来做得太”完整”了：    测试 结果 我...</div></div></div></div><nav id="pagination"><div class="pagination"><span class="page-number current">1</span><a class="page-number" href="/page/2/#content-inner">2</a><a class="extend next" rel="next" href="/page/2/#content-inner"><i class="fas fa-chevron-right fa-fw"></i></a></div></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">小屁孩</div><div class="author-info-description">渗透测试、安全研究、免杀对抗、漏洞分析</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/maoyichen13"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget card-categories"><div class="item-headline">
+            <i class="fas fa-folder-open"></i>
+            <span>分类</span>
+            
+          </div>
+          <ul class="card-category-list" id="aside-cat-list">
+            <li class="card-category-list-item "><a class="card-category-list-link" href="/categories/SRC%E5%AE%9E%E6%88%98/"><span class="card-category-list-name">SRC实战</span><span class="card-category-list-count">9</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1/"><span class="card-category-list-name">代码审计</span><span class="card-category-list-count">1</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E5%85%8D%E6%9D%80/"><span class="card-category-list-name">免杀</span><span class="card-category-list-count">2</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%96%B9%E6%B3%95%E8%AE%BA/"><span class="card-category-list-name">方法论</span><span class="card-category-list-count">3</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%BC%8F%E6%B4%9E%E5%A4%8D%E7%8E%B0/"><span class="card-category-list-name">漏洞复现</span><span class="card-category-list-count">1</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E7%AC%94%E8%AE%B0/"><span class="card-category-list-name">笔记</span><span class="card-category-list-count">1</span></a></li>
+          </ul></div><div class="card-widget card-tags"><div class="item-headline"><i class="fas fa-tags"></i><span>标签</span></div><div class="card-tag-cloud"><a href="/tags/%E5%AF%86%E7%A0%81%E4%B8%8EOTP/" style="font-size: 1.1em; color: #999">密码与OTP</a> <a href="/tags/CDN/" style="font-size: 1.1em; color: #999">CDN</a> <a href="/tags/%E7%99%BD%E7%9B%92%E5%AE%A1%E8%AE%A1/" style="font-size: 1.1em; color: #999">白盒审计</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1/" style="font-size: 1.1em; color: #999">代码审计</a> <a href="/tags/%E5%85%8D%E6%9D%80%E5%AF%B9%E6%8A%97/" style="font-size: 1.1em; color: #999">免杀对抗</a> <a href="/tags/%E8%B4%A6%E5%8F%B7%E6%8E%A5%E7%AE%A1/" style="font-size: 1.23em; color: #999ea6">账号接管</a> <a href="/tags/%E4%B8%9A%E5%8A%A1%E9%80%BB%E8%BE%91/" style="font-size: 1.23em; color: #999ea6">业务逻辑</a> <a href="/tags/%E7%A7%BB%E5%8A%A8%E5%AE%89%E5%85%A8/" style="font-size: 1.23em; color: #999ea6">移动安全</a> <a href="/tags/%E6%BC%8F%E6%B4%9E%E5%A4%8D%E7%8E%B0/" style="font-size: 1.23em; color: #999ea6">漏洞复现</a> <a href="/tags/%E5%B7%A5%E5%85%B7%E4%B8%8E%E6%96%B9%E6%B3%95/" style="font-size: 1.37em; color: #99a4b2">工具与方法</a> <a href="/tags/%E4%BF%A1%E6%81%AF%E6%B3%84%E9%9C%B2/" style="font-size: 1.37em; color: #99a4b2">信息泄露</a> <a href="/tags/%E8%AE%BF%E9%97%AE%E6%8E%A7%E5%88%B6/" style="font-size: 1.5em; color: #99a9bf">访问控制</a></div></div><div class="card-widget card-archives">
+    <div class="item-headline">
+      <i class="fas fa-archive"></i>
+      <span>归档</span>
+      
+    </div>
+  
+    <ul class="card-archive-list">
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2026/12/">
+            <span class="card-archive-list-date">
+              十二月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2026/11/">
+            <span class="card-archive-list-date">
+              十一月 2026
+            </span>
+            <span class="card-archive-list-count">10</span>
+          </a>
+        </li>
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2026/10/">
+            <span class="card-archive-list-date">
+              十月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2026/03/">
+            <span class="card-archive-list-date">
+              三月 2026
+            </span>
+            <span class="card-archive-list-count">2</span>
+          </a>
+        </li>
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2026/02/">
+            <span class="card-archive-list-date">
+              二月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2025/12/">
+            <span class="card-archive-list-date">
+              十二月 2025
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2025/11/">
+            <span class="card-archive-list-date">
+              十一月 2025
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+    </ul>
+  </div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By 小屁孩</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.5"></script><script src="/js/main.js?v=5.5.5"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>

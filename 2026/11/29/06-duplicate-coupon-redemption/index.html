@@ -1,0 +1,425 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>同一张 3 万円优惠券被领了两次：邮件别名与&quot;黑名单记错了对象&quot; | 小屁孩的安全博客</title><meta name="author" content="小屁孩"><meta name="copyright" content="小屁孩"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="脱敏声明：两个漏洞均已提交并获厂商确认。文中不出现厂商名称、真实域名、真实优惠码、真实邮箱与订单号；平台代号”某日本办公家具电商”，接口以功能名指代。所有”金额”和”补偿机制”的描述仅用于说明经济影响，不含任何可复现的操作路径。  TL;DR同一个站点，我在同一天报了两个洞。它们看起来都像”注册限制被绕过”，但根因完全不同，修好其中一个另一个照样能用：     洞一：邮件别名 洞二：退会黑名单错">
+<meta property="og:type" content="article">
+<meta property="og:title" content="同一张 3 万円优惠券被领了两次：邮件别名与&quot;黑名单记错了对象&quot;">
+<meta property="og:url" content="https://www.xiaopihai.online/2026/11/29/06-duplicate-coupon-redemption/index.html">
+<meta property="og:site_name" content="小屁孩的安全博客">
+<meta property="og:description" content="脱敏声明：两个漏洞均已提交并获厂商确认。文中不出现厂商名称、真实域名、真实优惠码、真实邮箱与订单号；平台代号”某日本办公家具电商”，接口以功能名指代。所有”金额”和”补偿机制”的描述仅用于说明经济影响，不含任何可复现的操作路径。  TL;DR同一个站点，我在同一天报了两个洞。它们看起来都像”注册限制被绕过”，但根因完全不同，修好其中一个另一个照样能用：     洞一：邮件别名 洞二：退会黑名单错">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://www.xiaopihai.online/img/WZ10.webp">
+<meta property="article:published_time" content="2026-11-29T07:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T09:05:59.625Z">
+<meta property="article:author" content="小屁孩">
+<meta property="article:tag" content="业务逻辑">
+<meta property="article:tag" content="访问控制">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www.xiaopihai.online/img/WZ10.webp"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "同一张 3 万円优惠券被领了两次：邮件别名与\"黑名单记错了对象\"",
+  "url": "https://www.xiaopihai.online/2026/11/29/06-duplicate-coupon-redemption/",
+  "image": "https://www.xiaopihai.online/img/WZ10.webp",
+  "datePublished": "2026-11-29T07:00:00.000Z",
+  "dateModified": "2026-12-30T09:05:59.625Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "小屁孩",
+      "url": "https://www.xiaopihai.online"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://www.xiaopihai.online/2026/11/29/06-duplicate-coupon-redemption/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1a1a')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '同一张 3 万円优惠券被领了两次：邮件别名与"黑名单记错了对象"',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">小屁孩的安全博客</span></a><a class="nav-page-title" href="/"><span class="site-name">同一张 3 万円优惠券被领了两次：邮件别名与&quot;黑名单记错了对象&quot;</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">同一张 3 万円优惠券被领了两次：邮件别名与&quot;黑名单记错了对象&quot;</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-categories"><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><blockquote>
+<p><strong>脱敏声明</strong>：两个漏洞均已提交并获厂商确认。文中不出现厂商名称、真实域名、真实优惠码、真实邮箱与订单号；平台代号”某日本办公家具电商”，接口以功能名指代。所有”金额”和”补偿机制”的描述仅用于说明经济影响，不含任何可复现的操作路径。</p>
+</blockquote>
+<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><p>同一个站点，我在同一天报了两个洞。它们看起来都像”注册限制被绕过”，但<strong>根因完全不同，修好其中一个另一个照样能用</strong>：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>洞一：邮件别名</th>
+<th>洞二：退会黑名单错位</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>绕过的是什么</td>
+<td>邮箱唯一性检查</td>
+<td>退会期”同邮箱禁用”记录</td>
+</tr>
+<tr>
+<td>手法</td>
+<td>注册时的字符串比较没做归一化</td>
+<td>退会前<strong>改邮箱</strong>，让黑名单记错对象</td>
+</tr>
+<tr>
+<td>依赖第三方特性</td>
+<td>是（邮箱服务商的点号别名）</td>
+<td>否（纯站内逻辑）</td>
+</tr>
+<tr>
+<td>单循环收益</td>
+<td>500 积分 + 3 万円券</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>可否无限重复</td>
+<td>受别名空间限制</td>
+<td><strong>无上限</strong></td>
+</tr>
+</tbody></table>
+<p>这篇文章的核心不是”我挖到两个洞”，而是：<strong>当你发现一个反滥用控制可以被绕过时，第二件事是问”它到底记录了谁”。</strong></p>
+<hr>
+<h2 id="一、洞一：反滥用控制对比的是”字符串”，不是”人”"><a href="#一、洞一：反滥用控制对比的是”字符串”，不是”人”" class="headerlink" title="一、洞一：反滥用控制对比的是”字符串”，不是”人”"></a>一、洞一：反滥用控制对比的是”字符串”，不是”人”</h2><h3 id="1-1-起点：读注册页的原文提示"><a href="#1-1-起点：读注册页的原文提示" class="headerlink" title="1.1 起点：读注册页的原文提示"></a>1.1 起点：读注册页的原文提示</h3><p>这个电商站做新会员促销：注册送 500 积分，外加一张高额折扣券（每件商品减 3,000 円，最多 10 件 &#x3D; 3 万円），规则写得很清楚：”<strong>一人様1回まで</strong>“（每人限用一次）。</p>
+<p>我看到”每人限一次”这种表述就会停下来，因为这四个字里藏着两个必须由服务端回答的问题：</p>
+<ol>
+<li><strong>“人”是怎么识别的？</strong>（邮箱？手机号？地址？还是实名？）</li>
+<li><strong>“一次”是谁在保证？</strong>（注册时校验？领券时校验？还是核销时校验？）</li>
+</ol>
+<p>于是我去看了它实际是怎么做的。</p>
+<h3 id="1-2-差分：完美邮箱-vs-别名"><a href="#1-2-差分：完美邮箱-vs-别名" class="headerlink" title="1.2 差分：完美邮箱 vs 别名"></a>1.2 差分：完美邮箱 vs 别名</h3><p>我用了两个地址，<strong>它们指向同一个收件箱</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>账号</th>
+<th>邮箱形态</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td><code>&lt;local&gt;@gmail.com</code>（精确地址）</td>
+<td>注册成功</td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>&lt;lo.cal&gt;@gmail.com</code>（本地部分插了一个点）</td>
+<td><strong>也注册成功</strong></td>
+</tr>
+<tr>
+<td>C</td>
+<td><code>&lt;local&gt;@gmail.com</code>（和 A 完全相同）</td>
+<td>被拒：”此邮箱已被注册”</td>
+</tr>
+</tbody></table>
+<p>第三行是关键对照。<strong>它证明服务端确实做了唯一性检查</strong>——不是没做，而是<strong>用原始字符串</strong>做的。</p>
+<p>而邮箱的实际语义是：点号在本地部分被忽略。所以这两个地址是同一个收件箱，两次验证码都被我收到了，两个账号都走到了”邮箱已验证”这一步。</p>
+<h3 id="1-3-加重条件：手机号和地址也没做唯一性"><a href="#1-3-加重条件：手机号和地址也没做唯一性" class="headerlink" title="1.3 加重条件：手机号和地址也没做唯一性"></a>1.3 加重条件：手机号和地址也没做唯一性</h3><p>我特意让两个账号填了<strong>完全相同的手机号和街道地址</strong>，也都通过了。</p>
+<p>这意味着反滥用的第二、第三道闸（手机、地址）<strong>都没有参与判重</strong>。整个”一人一号”的判定，只剩邮箱字符串这一根柱子。</p>
+<h3 id="1-4-危害是可以算出来的"><a href="#1-4-危害是可以算出来的" class="headerlink" title="1.4 危害是可以算出来的"></a>1.4 危害是可以算出来的</h3><p>这点我很在意，因为”信息泄露”和”可量化的资金损失”在 triage 眼里的优先级差很多：</p>
+<ul>
+<li>单账号：500 积分 + 最高 3 万円的券</li>
+<li>别名空间：这个本地部分有 12 个字符位置可插点 → <strong>2^12 &#x3D; 4096 个变体</strong></li>
+<li>也就是说理论上有 4096 个”不同”账号可以各自领一次</li>
+</ul>
+<p><strong>我不需要真的去跑 4096 次</strong>——证明”限制可以被同一收件箱绕过”就已经足够，数量级是算出来的，不是打出来的。</p>
+<blockquote>
+<p>这条经验值得记住：<strong>业务逻辑洞的证据链，往往靠”能算清账”而不是”能打到底”。</strong> 你只需要证明绕过成立 + 算清单次收益 + 指出重复上限。</p>
+</blockquote>
+<h3 id="1-5-这里有个容易踩的坑"><a href="#1-5-这里有个容易踩的坑" class="headerlink" title="1.5 这里有个容易踩的坑"></a>1.5 这里有个容易踩的坑</h3><p>我一开始以为”券的限用是一次性的”——因为页面上写着 <code>あと1回利用可能</code>（还可使用一次）。</p>
+<p>这个读法是错的。真实含义是”<strong>本账号</strong>还可使用一次”。券的限用维度是<strong>账号</strong>，不是<strong>人</strong>，也不是<strong>券码全局</strong>。</p>
+<p>所以我停下来核对了券的规则原文，确认它限的是”一人一次”，而系统实现的却是”一账号一次”。<strong>这两者的差距，就是整个洞。</strong></p>
+<h2 id="二、洞二：反滥用控制”记错了对象”"><a href="#二、洞二：反滥用控制”记错了对象”" class="headerlink" title="二、洞二：反滥用控制”记错了对象”"></a>二、洞二：反滥用控制”记错了对象”</h2><h3 id="2-1-起点：退会页上的一句提示"><a href="#2-1-起点：退会页上的一句提示" class="headerlink" title="2.1 起点：退会页上的一句提示"></a>2.1 起点：退会页上的一句提示</h3><p>第二个洞是隔了一段时间回到同一个站点的收获。这次我从一个完全不同的地方入手——<strong>退会（注销账号）流程</strong>。</p>
+<p>退会页写着：</p>
+<blockquote>
+<p>退会から一定期間の間は、同じメールアドレスを使用することはできません。<br>（退会后一段时间内，不能使用同一个邮箱地址。）</p>
+</blockquote>
+<p>这句话本身就在描述一个<strong>反滥用控制</strong>：防止用户退会后立刻重注册，反复领新会员奖励。</p>
+<p>我当时的第一个念头不是”怎么绕过”，而是：<strong>“这个黑名单，记录的是哪个邮箱？”</strong></p>
+<h3 id="2-2-一个很多人会忽略的问题"><a href="#2-2-一个很多人会忽略的问题" class="headerlink" title="2.2 一个很多人会忽略的问题"></a>2.2 一个很多人会忽略的问题</h3><p>顺着这个问题想下去，会出现一个设计上的关键选择：</p>
+<table>
+<thead>
+<tr>
+<th>实现方式</th>
+<th>记录的对象</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>方式 A</td>
+<td>退会<strong>当时</strong>账户里的邮箱</td>
+<td>只要退会前改掉邮箱，原邮箱就不会被记录</td>
+</tr>
+<tr>
+<td>方式 B</td>
+<td>该账户<strong>曾经用过的所有</strong>邮箱</td>
+<td>无法绕过</td>
+</tr>
+<tr>
+<td>方式 C</td>
+<td>手机号 &#x2F; 身份维度</td>
+<td>换邮箱无用</td>
+</tr>
+</tbody></table>
+<p>如果厂商选的是 A，那么这个控制从一开始就是<strong>可以被自己绕过的</strong>——而且不需要任何第三方特性（不像洞一需要邮箱别名）。</p>
+<h3 id="2-3-验证：只做一次，用最干净的判据"><a href="#2-3-验证：只做一次，用最干净的判据" class="headerlink" title="2.3 验证：只做一次，用最干净的判据"></a>2.3 验证：只做一次，用最干净的判据</h3><p>我设计了两条路径做对照，<strong>两条都是我自己注册的账号</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>操作顺序</th>
+<th>预期（如果控制有效）</th>
+<th>实际</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>对照组</td>
+<td>注册 → 领奖励 → <strong>直接退会</strong> → 用原邮箱重注册</td>
+<td>被拒</td>
+<td><strong>被拒</strong> ✅</td>
+</tr>
+<tr>
+<td>绕过组</td>
+<td>注册 → 领奖励 → <strong>改邮箱</strong> → 退会 → 用<strong>原邮箱</strong>重注册</td>
+<td>被拒</td>
+<td><strong>成功</strong> ❌</td>
+</tr>
+</tbody></table>
+<p>对照组的意义极大：它先证明了”这个控制是真实存在的、有效的”。<strong>只有在控制确实有效的前提下，”绕过它”才构成漏洞。</strong></p>
+<p>如果对照组也被拒得很随意，那说明这个控制本来就形同虚设，危害判断完全不同。</p>
+<h3 id="2-4-为什么是”无限次”"><a href="#2-4-为什么是”无限次”" class="headerlink" title="2.4 为什么是”无限次”"></a>2.4 为什么是”无限次”</h3><p>我在报告里写了完整的两轮循环，第三轮账号也拿到了 500 积分并成功领券。</p>
+<p>关键点是：<strong>每次循环只需要一个”用于轮换”的临时邮箱</strong>，而被”回收再利用”的是那个<strong>真正有价值的原邮箱</strong>——因为奖励是按账号发的，不是按邮箱发的。</p>
+<p>所以：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">原邮箱 E1  →  注册账号1 → 领 500pt + 券  →  改邮箱成 E2 → 退会</span><br><span class="line">                                              ↓</span><br><span class="line">原邮箱 E1  →  注册账号2 → 领 500pt + 券  →  改邮箱成 E3 → 退会</span><br><span class="line">                                              ↓</span><br><span class="line">                      …… 无上限 ……</span><br></pre></td></tr></table></figure>
+
+<p>每轮的成本：一个一次性邮箱（免费）。<br>每轮的收益：500 积分 + 3 万円券。<br>循环次数：<strong>没有上限</strong>。</p>
+<p>这就是它在定级上比洞一更严重的原因——洞一受别名空间限制（且只局限于一家邮箱服务商），洞二<strong>完全不依赖任何外部特性，且真的无上限</strong>。</p>
+<h2 id="三、两个洞的关系：为什么必须分开报"><a href="#三、两个洞的关系：为什么必须分开报" class="headerlink" title="三、两个洞的关系：为什么必须分开报"></a>三、两个洞的关系：为什么必须分开报</h2><p>这一点我认为是整篇最值得讲的部分。</p>
+<p>厂商先收到洞一，很可能顺手加了个”邮箱归一化”（把点号去掉再比较）。<strong>如果厂商只修了这一个，洞二仍然完全可用。</strong></p>
+<p>因为：</p>
+<ul>
+<li>洞一绕过的是「<strong>注册时</strong>的邮箱唯一性检查」</li>
+<li>洞二绕过的是「<strong>退会时</strong>的黑名单记录」</li>
+</ul>
+<p>修好洞一（归一化），洞二的攻击者用 <code>&lt;local&gt;@gmail.com</code> 注册、改邮箱成另一个地址、退会、再用 <code>&lt;local&gt;@gmail.com</code> 重注册 —— <strong>全程都是同一个精确地址，一次别名都没用</strong>。</p>
+<p>所以我在洞二的报告里专门写了一节：</p>
+<blockquote>
+<p>本问题与已提交的邮件别名问题（洞一）<strong>根因不同</strong>：</p>
+<ul>
+<li>洞一：注册时邮箱唯一性按原始字符串比较，别名可创建多账号</li>
+<li>本报告：站内”改邮箱 → 退会”流程使退会期黑名单记录错位，<strong>同一个邮箱</strong>即可重注册并重置奖励，不依赖别名</li>
+<li><strong>即使修复洞一，本绕过仍然存在</strong></li>
+</ul>
+</blockquote>
+<p>这一节是必需的。否则 triage 会判”重复”，或者认为”你是在同一个漏洞上换了个姿势”。</p>
+<blockquote>
+<p><strong>同一个站点上的多个业务逻辑洞，最危险的不是被驳回，是被判重复。</strong> 主动把”根因差异”写清楚，比写完再解释有效得多。</p>
+</blockquote>
+<h2 id="四、定级：CVSS-分不高，但业务影响很大"><a href="#四、定级：CVSS-分不高，但业务影响很大" class="headerlink" title="四、定级：CVSS 分不高，但业务影响很大"></a>四、定级：CVSS 分不高，但业务影响很大</h2><p>这个案例我遇到一个定级上的矛盾，值得展开。</p>
+<p>按 CVSS 算，单次”绕过退会邮箱限制”的分数其实不高（大约 6.5 左右），因为：</p>
+<ul>
+<li>需要先有一个账号（<code>PR:L</code>）</li>
+<li>完整性影响是 <code>I:H</code>，但机密性&#x2F;可用性没有影响</li>
+</ul>
+<p><strong>但 CVSS 算不出”可无限重复”。</strong></p>
+<p>所以我在报告里做了一件我认为必要的事——<strong>把定级依据拆成两套，并说明为什么业务定级高于 CVSS</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>依据</th>
+<th>数值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CVSS 3.1</td>
+<td>约 6.5（中危）</td>
+<td>只计算单次控制的破坏</td>
+</tr>
+<tr>
+<td>业务影响</td>
+<td><strong>高危</strong></td>
+<td>可无限重复，单循环 3 万円，损失随循环线性增长</td>
+</tr>
+<tr>
+<td>影响范围</td>
+<td>不止一种券</td>
+<td>重置的是<strong>所有</strong>按账号维度发放的”新会员&#x2F;首单&#x2F;一人一次”权益</td>
+</tr>
+</tbody></table>
+<p>第三行是我后来才意识到的：这个洞不是”某张券被多领了一次”，而是<strong>整套按账号维度发的营销权益都可以被反复领取</strong>。</p>
+<p>我在报告里明确写了这一点，并给出上调依据：</p>
+<blockquote>
+<p>若平台严格按 CVSS 定级为中危，请以”可重复性 + 单循环资金量化”作为上调依据。</p>
+</blockquote>
+<p><strong>我知道有些 triage 只认 CVSS。</strong> 所以我给了两条路径：按 CVSS 是中危，按业务影响是高危，并且说明了我为什么认为是后者。这样无论对方采用哪套标准，都不会觉得我在硬凑。</p>
+<h2 id="五、测试纪律：这部分我想单独讲"><a href="#五、测试纪律：这部分我想单独讲" class="headerlink" title="五、测试纪律：这部分我想单独讲"></a>五、测试纪律：这部分我想单独讲</h2><p>这两个洞涉及真实资金（优惠券），所以测试过程必须极度克制。我给自己定的红线：</p>
+<ul>
+<li><strong>不下单、不支付</strong>。领到券就停，不进入购买流程。</li>
+<li><strong>只用自己注册的账号</strong>，手机号和地址都是虚构的（但格式合法）</li>
+<li><strong>不触碰任何真实用户的订单、地址、评价</strong></li>
+<li><strong>IDOR 类只取 ≤3 个样本</strong>，不批量拉数据</li>
+<li>创建的两个测试订单<strong>从未付款</strong>，且在备注里写明是测试用途</li>
+<li>测试结束后不核销任何券</li>
+</ul>
+<p>我认为这在”业务逻辑”类项目里不是可选项。因为这类项目的证据天然带着真实业务数据，一旦越界，<strong>你从研究员变成了攻击者</strong>，报告也会从”有效”变成”不予受理”。</p>
+<h2 id="六、我没能证明什么"><a href="#六、我没能证明什么" class="headerlink" title="六、我没能证明什么"></a>六、我没能证明什么</h2><ul>
+<li>我<strong>没有</strong>真的去注册 4096 个别名账号来验证”上限”。数量级是算出来的，我只实测了 2 个。</li>
+<li>我<strong>没有</strong>实际核销任何优惠券，所以”券可以真实抵扣 3 万円”这一点，依据是<strong>券的规则原文</strong>，不是我实付验证的。（我在报告里标注了这一点。）</li>
+<li>我<strong>没有</strong>验证”修复后是否真的堵住”——两个洞提交后我没有回归测试（部分原因是修复时间点未知）。</li>
+<li>洞二的<strong>跨设备、跨浏览器状态</strong>没有测（不知道黑名单是否绑定 IP 或设备指纹）。</li>
+</ul>
+<h2 id="七、沉淀：反滥用控制的三问"><a href="#七、沉淀：反滥用控制的三问" class="headerlink" title="七、沉淀：反滥用控制的三问"></a>七、沉淀：反滥用控制的三问</h2><p>这套问题我现在用在每一个有”一人一次 &#x2F; 首单优惠 &#x2F; 新用户奖励”的站点上：</p>
+<p><strong>第一问：它识别的”人”是什么？</strong></p>
+<ul>
+<li>邮箱 → 有别名问题（点号、加号、大小写、Unicode 同形）</li>
+<li>手机号 → 有虚拟号问题</li>
+<li>地址 → 有格式归一化问题</li>
+<li>设备指纹 &#x2F; 实名 → 相对可靠，但有隐私成本</li>
+</ul>
+<p><strong>第二问：这个记录在什么时候写入、记录的是谁？</strong></p>
+<blockquote>
+<p>这一问直接造就了洞二。<strong>“什么时候写”和”写的是谁”决定了它能不能被自己绕过。</strong></p>
+</blockquote>
+<ul>
+<li>注册时写？退会时写？</li>
+<li>写的是”当前值”还是”历史所有值”？</li>
+</ul>
+<p><strong>第三问：限制在哪一步生效？</strong></p>
+<ul>
+<li>注册时校验 → 可能被”先合规后修改”绕过</li>
+<li>领券时校验 → 可能被”并发&#x2F;竞态”绕过</li>
+<li>核销时校验 → 通常最可靠，但成本最高</li>
+</ul>
+<p><strong>第四问（补充）：这道闸有没有被自己的另一个功能破坏？</strong></p>
+<p>洞二本质上是这个问题的答案：<strong>“改邮箱”这个正常功能，把”退会黑名单”这道闸给废了。</strong></p>
+<blockquote>
+<p>我现在的习惯是，看到任何一个”安全控制”，都会去找<strong>同一个产品里能修改它依据数据的那些功能</strong>。密码改了会话失不失效、邮箱改了黑名单跟不跟着变、手机号改了验证状态归不归零……这类”功能之间的相互作用”覆盖了业务逻辑漏洞的一大半。</p>
+</blockquote>
+<h2 id="八、一点体会"><a href="#八、一点体会" class="headerlink" title="八、一点体会"></a>八、一点体会</h2><p>先说一个技术上的收获：<strong>“绕过”和”绕过”是不一样的。</strong></p>
+<p>洞一是”攻击者找到了系统不认识的等价表示”（同一个人，两个字符串）。<br>洞二是”攻击者让系统的记录落在了错的对象上”（同一个字符串，记到了别人头上）。</p>
+<p>前者需要外部知识（哪家邮箱支持别名），后者只需要理解站内流程。<strong>后者的可利用性更高，因为它不依赖任何前提。</strong></p>
+<p>再说一个非技术的收获：这两个洞让我第一次认真对待”<strong>修一个不等于修全部</strong>“这件事。</p>
+<p>我提交洞二时特意写了”即使修复洞一，本绕过仍然存在”。这句话后来救了这篇报告——否则它会和洞一一起被打包成”重复”。</p>
+<p><strong>在 bounty 里，把一个洞讲清楚只是及格；把两个洞的边界讲清楚，才算专业。</strong></p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online">小屁孩</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online/2026/11/29/06-duplicate-coupon-redemption/">https://www.xiaopihai.online/2026/11/29/06-duplicate-coupon-redemption/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://www.xiaopihai.online" target="_blank">小屁孩的安全博客</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E4%B8%9A%E5%8A%A1%E9%80%BB%E8%BE%91/">业务逻辑</a><a class="post-meta__tags" href="/tags/%E8%AE%BF%E9%97%AE%E6%8E%A7%E5%88%B6/">访问控制</a></div><div class="post-share"><div class="social-share" data-image="/img/WZ10.webp" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">小屁孩</div><div class="author-info-description">渗透测试、安全研究、免杀对抗、漏洞分析</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/maoyichen13"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#TL-DR"><span class="toc-number">1.</span> <span class="toc-text">TL;DR</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E6%B4%9E%E4%B8%80%EF%BC%9A%E5%8F%8D%E6%BB%A5%E7%94%A8%E6%8E%A7%E5%88%B6%E5%AF%B9%E6%AF%94%E7%9A%84%E6%98%AF%E2%80%9D%E5%AD%97%E7%AC%A6%E4%B8%B2%E2%80%9D%EF%BC%8C%E4%B8%8D%E6%98%AF%E2%80%9D%E4%BA%BA%E2%80%9D"><span class="toc-number">2.</span> <span class="toc-text">一、洞一：反滥用控制对比的是”字符串”，不是”人”</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E8%B5%B7%E7%82%B9%EF%BC%9A%E8%AF%BB%E6%B3%A8%E5%86%8C%E9%A1%B5%E7%9A%84%E5%8E%9F%E6%96%87%E6%8F%90%E7%A4%BA"><span class="toc-number">2.1.</span> <span class="toc-text">1.1 起点：读注册页的原文提示</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E5%B7%AE%E5%88%86%EF%BC%9A%E5%AE%8C%E7%BE%8E%E9%82%AE%E7%AE%B1-vs-%E5%88%AB%E5%90%8D"><span class="toc-number">2.2.</span> <span class="toc-text">1.2 差分：完美邮箱 vs 别名</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-3-%E5%8A%A0%E9%87%8D%E6%9D%A1%E4%BB%B6%EF%BC%9A%E6%89%8B%E6%9C%BA%E5%8F%B7%E5%92%8C%E5%9C%B0%E5%9D%80%E4%B9%9F%E6%B2%A1%E5%81%9A%E5%94%AF%E4%B8%80%E6%80%A7"><span class="toc-number">2.3.</span> <span class="toc-text">1.3 加重条件：手机号和地址也没做唯一性</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-4-%E5%8D%B1%E5%AE%B3%E6%98%AF%E5%8F%AF%E4%BB%A5%E7%AE%97%E5%87%BA%E6%9D%A5%E7%9A%84"><span class="toc-number">2.4.</span> <span class="toc-text">1.4 危害是可以算出来的</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-5-%E8%BF%99%E9%87%8C%E6%9C%89%E4%B8%AA%E5%AE%B9%E6%98%93%E8%B8%A9%E7%9A%84%E5%9D%91"><span class="toc-number">2.5.</span> <span class="toc-text">1.5 这里有个容易踩的坑</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E6%B4%9E%E4%BA%8C%EF%BC%9A%E5%8F%8D%E6%BB%A5%E7%94%A8%E6%8E%A7%E5%88%B6%E2%80%9D%E8%AE%B0%E9%94%99%E4%BA%86%E5%AF%B9%E8%B1%A1%E2%80%9D"><span class="toc-number">3.</span> <span class="toc-text">二、洞二：反滥用控制”记错了对象”</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E8%B5%B7%E7%82%B9%EF%BC%9A%E9%80%80%E4%BC%9A%E9%A1%B5%E4%B8%8A%E7%9A%84%E4%B8%80%E5%8F%A5%E6%8F%90%E7%A4%BA"><span class="toc-number">3.1.</span> <span class="toc-text">2.1 起点：退会页上的一句提示</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E4%B8%80%E4%B8%AA%E5%BE%88%E5%A4%9A%E4%BA%BA%E4%BC%9A%E5%BF%BD%E7%95%A5%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-number">3.2.</span> <span class="toc-text">2.2 一个很多人会忽略的问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E9%AA%8C%E8%AF%81%EF%BC%9A%E5%8F%AA%E5%81%9A%E4%B8%80%E6%AC%A1%EF%BC%8C%E7%94%A8%E6%9C%80%E5%B9%B2%E5%87%80%E7%9A%84%E5%88%A4%E6%8D%AE"><span class="toc-number">3.3.</span> <span class="toc-text">2.3 验证：只做一次，用最干净的判据</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%98%AF%E2%80%9D%E6%97%A0%E9%99%90%E6%AC%A1%E2%80%9D"><span class="toc-number">3.4.</span> <span class="toc-text">2.4 为什么是”无限次”</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E4%B8%A4%E4%B8%AA%E6%B4%9E%E7%9A%84%E5%85%B3%E7%B3%BB%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E5%BF%85%E9%A1%BB%E5%88%86%E5%BC%80%E6%8A%A5"><span class="toc-number">4.</span> <span class="toc-text">三、两个洞的关系：为什么必须分开报</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E5%AE%9A%E7%BA%A7%EF%BC%9ACVSS-%E5%88%86%E4%B8%8D%E9%AB%98%EF%BC%8C%E4%BD%86%E4%B8%9A%E5%8A%A1%E5%BD%B1%E5%93%8D%E5%BE%88%E5%A4%A7"><span class="toc-number">5.</span> <span class="toc-text">四、定级：CVSS 分不高，但业务影响很大</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E6%B5%8B%E8%AF%95%E7%BA%AA%E5%BE%8B%EF%BC%9A%E8%BF%99%E9%83%A8%E5%88%86%E6%88%91%E6%83%B3%E5%8D%95%E7%8B%AC%E8%AE%B2"><span class="toc-number">6.</span> <span class="toc-text">五、测试纪律：这部分我想单独讲</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E6%88%91%E6%B2%A1%E8%83%BD%E8%AF%81%E6%98%8E%E4%BB%80%E4%B9%88"><span class="toc-number">7.</span> <span class="toc-text">六、我没能证明什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E6%B2%89%E6%B7%80%EF%BC%9A%E5%8F%8D%E6%BB%A5%E7%94%A8%E6%8E%A7%E5%88%B6%E7%9A%84%E4%B8%89%E9%97%AE"><span class="toc-number">8.</span> <span class="toc-text">七、沉淀：反滥用控制的三问</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E4%B8%80%E7%82%B9%E4%BD%93%E4%BC%9A"><span class="toc-number">9.</span> <span class="toc-text">八、一点体会</span></a></li></ol></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By 小屁孩</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.5"></script><script src="/js/main.js?v=5.5.5"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>

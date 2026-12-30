@@ -1,0 +1,354 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里 | 小屁孩的安全博客</title><meta name="author" content="小屁孩"><meta name="copyright" content="小屁孩"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="脱敏声明：该漏洞已由厂商修复。文中不出现厂商名称、真实域名、真实凭据原文、APK 直接下载链。凭据一律以 &lt;REDACTED&gt; 表示，域名为 &lt;PSAPI_HOST&gt;，产品代号”某国家公园预订平台”。文中保留的是方法论与判断信号，不含任何可复现的操作步骤。  TL;DR一个安卓 App 把一组生产后端的 HTTP Basic 认证凭据编译进了 APK。一个 OkHttp">
+<meta property="og:type" content="article">
+<meta property="og:title" content="从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里">
+<meta property="og:url" content="https://www.xiaopihai.online/2026/11/26/04-apk-production-gateway-key/index.html">
+<meta property="og:site_name" content="小屁孩的安全博客">
+<meta property="og:description" content="脱敏声明：该漏洞已由厂商修复。文中不出现厂商名称、真实域名、真实凭据原文、APK 直接下载链。凭据一律以 &lt;REDACTED&gt; 表示，域名为 &lt;PSAPI_HOST&gt;，产品代号”某国家公园预订平台”。文中保留的是方法论与判断信号，不含任何可复现的操作步骤。  TL;DR一个安卓 App 把一组生产后端的 HTTP Basic 认证凭据编译进了 APK。一个 OkHttp">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://www.xiaopihai.online/img/WZ8.webp">
+<meta property="article:published_time" content="2026-11-26T10:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T09:05:59.625Z">
+<meta property="article:author" content="小屁孩">
+<meta property="article:tag" content="信息泄露">
+<meta property="article:tag" content="移动安全">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www.xiaopihai.online/img/WZ8.webp"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里",
+  "url": "https://www.xiaopihai.online/2026/11/26/04-apk-production-gateway-key/",
+  "image": "https://www.xiaopihai.online/img/WZ8.webp",
+  "datePublished": "2026-11-26T10:00:00.000Z",
+  "dateModified": "2026-12-30T09:05:59.625Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "小屁孩",
+      "url": "https://www.xiaopihai.online"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://www.xiaopihai.online/2026/11/26/04-apk-production-gateway-key/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1a1a')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">小屁孩的安全博客</span></a><a class="nav-page-title" href="/"><span class="site-name">从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">从 APK 里挖出一把生产网关钥匙：Retrofit 接口只是入口，凭据藏在拦截器里</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-categories"><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><blockquote>
+<p><strong>脱敏声明</strong>：该漏洞已由厂商修复。文中不出现厂商名称、真实域名、真实凭据原文、APK 直接下载链。凭据一律以 <code>&lt;REDACTED&gt;</code> 表示，域名为 <code>&lt;PSAPI_HOST&gt;</code>，产品代号”某国家公园预订平台”。文中保留的是<strong>方法论与判断信号</strong>，不含任何可复现的操作步骤。</p>
+</blockquote>
+<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><p>一个安卓 App 把一组生产后端的 <strong>HTTP Basic 认证凭据</strong>编译进了 APK。一个 OkHttp 拦截器会给所有发往生产 API 网关的请求自动加上这组凭据。</p>
+<p>任何人下载 APK、反编译，就能拿到一组”合法身份”，直接通过<strong>美国和加拿大两个生产网关</strong>的认证，进而拿到：</p>
+<ul>
+<li>84KB 的内部 OpenAPI 全量文档（57 个端点，含 <code>internal/</code> 目录与”按手机号查客户”的客服契约）</li>
+<li>Actuator + Prometheus 生产遥测端点</li>
+</ul>
+<p>这不是”理论上可能”——每一层我都打了真实的 HTTP 请求，401 对照 → 200 登录 → 文档 → 遥测，全链实测。</p>
+<p>这篇文章讲的是<strong>怎么找到它的</strong>，因为找的过程比洞本身更值得复用。</p>
+<hr>
+<h2 id="一、为什么先看-APK"><a href="#一、为什么先看-APK" class="headerlink" title="一、为什么先看 APK"></a>一、为什么先看 APK</h2><p>这个项目的官方 scope 里，worst case 明确列了一条：”移动端泄露能访问后端系统的密钥”。</p>
+<p>这句话很关键，它意味着：<strong>移动端凭据泄露不是”边缘案例”，是厂商自己承认想收的东西。</strong> 很多 bounty 项目的 scope 里都有类似的一句，大多数人扫一眼就过去了。</p>
+<p>我判断一个方向值不值得投入，常看这三条：</p>
+<ol>
+<li>scope 里有没有明确点名（这条有）</li>
+<li>资产是不是”客户端 + 后端”的形态（这条是）</li>
+<li>有没有可下载的安装包（这条有，但下载困难）</li>
+</ol>
+<p>第 3 条是唯一的障碍。APK 在官方商店之外很难拿，而几个第三方 APK 站都有 Cloudflare 人机验证。我最后的解法是走某个第三方应用分发平台的 <strong>API 接口</strong>直取安装包，绕过了网页端的人机验证。</p>
+<blockquote>
+<p>这条经验不是”教你绕过验证”，而是：<strong>当网页下载被拦时，先想想这个站有没有公开 API。</strong> 很多应用商店都有，因为它们的客户端也要下载。</p>
+</blockquote>
+<h2 id="二、第一个坑：别停在你第一眼看到的接口"><a href="#二、第一个坑：别停在你第一眼看到的接口" class="headerlink" title="二、第一个坑：别停在你第一眼看到的接口"></a>二、第一个坑：别停在你第一眼看到的接口</h2><p>反编译后（这个包不大，一万多个类），我先 grep 了产品名和 API 路径关键词。</p>
+<p>第一个命中是 Retrofit 的接口定义文件。但<strong>里面只有两个方法</strong>直接引用了目标网关。</p>
+<p>如果我就此收工，结论会是”这个 App 只调两个接口，攻击面很小”。</p>
+<p><strong>这正是最容易犯的错误。</strong> Retrofit 的接口定义只描述”我要调什么”，不描述”我怎么调”——认证头、Base URL、超时、重试、证书绑定，全都在<strong>客户端构造层</strong>。</p>
+<p>所以正确的下一步是：<strong>顺着接口往上找 Client 工厂 &#x2F; Interceptor 链。</strong></p>
+<p>这个跳转是整个挖掘过程中最关键的一步。我把它画出来：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">Retrofit 接口定义（2 个方法，看起来很少）</span><br><span class="line">        │  这只是&quot;声明&quot;</span><br><span class="line">        ▼</span><br><span class="line">OkHttpClient.Builder 的组装处</span><br><span class="line">        │  这里才决定&quot;请求长什么样&quot;</span><br><span class="line">        ▼</span><br><span class="line">addInterceptor(...)  ← 认证头在这里注入</span><br><span class="line">        │</span><br><span class="line">        ▼</span><br><span class="line">拦截器实现类：new f(&quot;&lt;user&gt;&quot;, &quot;&lt;pass&gt;&quot;)</span><br><span class="line">        │</span><br><span class="line">        ▼</span><br><span class="line">Credentials.basic(...)  ← 确认是 Basic 认证</span><br></pre></td></tr></table></figure>
+
+<p><strong>凭证不在”你要调什么”里，在”你怎么被认证”里。</strong> 这一条可以套用到几乎所有的 Android 客户端逆向。</p>
+<h2 id="三、找到凭据的那一刻"><a href="#三、找到凭据的那一刻" class="headerlink" title="三、找到凭据的那一刻"></a>三、找到凭据的那一刻</h2><p>在拦截器的构造调用里，我看到了一组明文的字符串常量：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">new</span> <span class="title class_">f</span>(<span class="string">&quot;&lt;REDACTED_USER&gt;&quot;</span>, <span class="string">&quot;&lt;REDACTED_PASS&gt;&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>并且这个拦截器<strong>只对目标网关的域名注入</strong>——它是被精心设计成”给这个后端专用”的。</p>
+<p>同一条链上还有第二个发现：<code>h/c.java</code> 里另有一个硬编码的 <code>privateKey</code>。我记录了这个位置但没有深入，因为它不在本次的主线上。</p>
+<p>拿到凭据后，我做了一件很多人会跳过的事：<strong>先确认这组凭据是不是真的”活的”，而不是只在测试环境有效。</strong></p>
+<h2 id="四、验证：四层阶梯，每一层都改变判断"><a href="#四、验证：四层阶梯，每一层都改变判断" class="headerlink" title="四、验证：四层阶梯，每一层都改变判断"></a>四、验证：四层阶梯，每一层都改变判断</h2><p>我没有一上来就打敏感接口。我用的是一套”逐层上升”的验证路径，每一层的目的都不一样：</p>
+<table>
+<thead>
+<tr>
+<th>层级</th>
+<th>动作</th>
+<th>观察什么</th>
+<th>这一层证明了什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>① 对照</td>
+<td>用<strong>错误</strong>凭据请求登录接口</td>
+<td><code>401 &quot;Bad Credential&quot;</code></td>
+<td>认证体系存在，且拒绝是可区分的</td>
+</tr>
+<tr>
+<td>② 正证</td>
+<td>用<strong>找到的</strong>凭据请求同一接口</td>
+<td><code>200</code> + 会话 token</td>
+<td><strong>凭据有效</strong></td>
+</tr>
+<tr>
+<td>③ 越界</td>
+<td>用同一凭据请求文档&#x2F;管理端点</td>
+<td><code>200</code> + 84KB 文档</td>
+<td>凭据的权限<strong>不止登录</strong></td>
+</tr>
+<tr>
+<td>④ 扩域</td>
+<td>对<strong>另一个国家</strong>的网关用同一凭据</td>
+<td><code>200</code></td>
+<td>凭据是<strong>跨网关共享</strong>的</td>
+</tr>
+</tbody></table>
+<p>第 ① 层是所有验证的基石。<strong>没有对照组，你无法证明 200 是”凭据换来的”还是”接口本来就是公开的”。</strong></p>
+<p>第 ④ 层是我最没想到的一层，也是报告里最重的一段：同一组凭据在<strong>美国和加拿大两个生产网关</strong>都有效。这意味着影响范围不是”一个站点”，是”一套产品”。</p>
+<h2 id="五、读懂状态码背后的语义：这是本篇最值钱的部分"><a href="#五、读懂状态码背后的语义：这是本篇最值钱的部分" class="headerlink" title="五、读懂状态码背后的语义：这是本篇最值钱的部分"></a>五、读懂状态码背后的语义：这是本篇最值钱的部分</h2><p>在探测过程中，我收集到的响应其实只有几类，但<strong>每一类的含义完全不同</strong>。分清它们，是我后来判断”边界在哪”的关键。</p>
+<table>
+<thead>
+<tr>
+<th>响应</th>
+<th>我读出的语义</th>
+<th>该怎么写进报告</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>401 Bad Credential</code></td>
+<td>凭据体系不认这个身份</td>
+<td>对照组</td>
+</tr>
+<tr>
+<td><code>401</code> + <code>WWW-Authenticate: Basic</code></td>
+<td>走的是 Basic 认证，不是 Bearer</td>
+<td>识别认证机制</td>
+</tr>
+<tr>
+<td><code>400 Required parameter &#39;X&#39; is not present</code></td>
+<td><strong>认证已经过了</strong>，只是缺业务参数</td>
+<td>⭐ 这条最有价值：说明 <code>internal/</code> 控制器在 app 凭据下<strong>可达</strong></td>
+</tr>
+<tr>
+<td><code>403 &quot;Not Enough Permission&quot;</code></td>
+<td>凭据对，<strong>但角色不够</strong></td>
+<td>⭐⭐ 这条决定了定级上限</td>
+</tr>
+</tbody></table>
+<p>第 3 条和第 4 条是两个方向相反的信号，新手特别容易看反：</p>
+<ul>
+<li><strong>400 缺参数，不是失败。</strong> 它是”你已经进来了，请把参数补齐”。很多人看到 400 就以为”接口不可用”于是放弃，实际上这是通往内部接口的门票。</li>
+<li><strong>403 “权限不足” 不是”没打进去”，是”打进去了但角色不够”。</strong> 这条一旦出现，说明有<strong>第二层权限模型</strong>在保护真正的数据。</li>
+</ul>
+<h2 id="六、为什么我定-High，而不是-Critical"><a href="#六、为什么我定-High，而不是-Critical" class="headerlink" title="六、为什么我定 High，而不是 Critical"></a>六、为什么我定 High，而不是 Critical</h2><p>定级这一步，我做了个反直觉的选择。</p>
+<p>拿到”能过生产网关认证”这件事，本能反应是往上抬——毕竟”认证绕过”听起来就像 Critical。但我继续往数据端点打的时候，遇到了 <code>403 &quot;Not Enough Permission&quot;</code>。</p>
+<p>这意味着：</p>
+<p><strong>App 级凭据能过网关，但过不了数据层的权限模型。</strong> 客户资料、订单这些真正的敏感数据，拿这组凭据是读不到的。</p>
+<p>所以我在报告里明确写了：</p>
+<blockquote>
+<p>本报告<strong>只主张</strong>“网关认证绕过 + 内部信息暴露”，<strong>不主张</strong>“客户数据泄露”。</p>
+</blockquote>
+<p>并且专门写了一节，回应厂商的排除项：</p>
+<blockquote>
+<p>项目明确排除”用于不敏感操作的 API key 泄露”。但本次的凭据能<strong>真实通过生产认证并发会话</strong>，与”不敏感操作的 key”不是一回事。</p>
+</blockquote>
+<p>这一节很重要。因为”硬编码凭据”这个类型，triage 的第一反应就是”是个 key，判 Informative”。你得<strong>主动、提前</strong>把这个反驳堵住，而不是等他提出来。</p>
+<blockquote>
+<p><strong>诚实定级不会让你少拿赏金，夸大定级才会让你一分都拿不到。</strong> 而且夸大一次，你在这个项目后面的所有报告都会被更严格地审视。</p>
+</blockquote>
+<h2 id="七、那个”如果……就升级”的分析"><a href="#七、那个”如果……就升级”的分析" class="headerlink" title="七、那个”如果……就升级”的分析"></a>七、那个”如果……就升级”的分析</h2><p>我在报告末尾写了一节”升级路径”，明确列出什么条件下这个洞会变成 Critical：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">如果 licensing 类 App 的登录链也依赖这同一组共享凭据</span><br><span class="line">    → 攻击者可以直接登录任意经销商/合作伙伴账号</span><br><span class="line">    → 升级 Critical</span><br><span class="line"></span><br><span class="line">如果能证明 app 级身份可以调用&quot;按手机号查客户&quot;的契约端点</span><br><span class="line">    → 直接读取任意客户资料</span><br><span class="line">    → 升级 Critical</span><br></pre></td></tr></table></figure>
+
+<p>这两条我都<strong>没有验证</strong>，所以我<strong>没有</strong>把它们写成结论，只写成”升级条件”。</p>
+<p>这种写法有两个好处：</p>
+<ol>
+<li>triage 能清楚看到”你理解危害边界，且知道哪里是边界”</li>
+<li>如果厂商后续发现这两条成立，你的报告已经提前预判了，可信度会大幅提升</li>
+</ol>
+<h2 id="八、附带的收获：架构画像"><a href="#八、附带的收获：架构画像" class="headerlink" title="八、附带的收获：架构画像"></a>八、附带的收获：架构画像</h2><p>即使主洞之外的东西，我也都会记录。这次顺手拿到了：</p>
+<ul>
+<li>认证体系是 <strong>Cognito</strong>（JWT 放在 <code>authorization</code> 头，<strong>不是</strong> <code>Bearer</code> 前缀——这个细节很容易踩坑）</li>
+<li>有一个自定义头 <code>a1Data</code> 参与请求签名&#x2F;上下文</li>
+<li>主站是 <strong>Struts</strong>（<code>.do</code> 端点 + <code>/ajax/*</code>），另有一套 REST 服务</li>
+<li>照片服务用 <code>parkId</code> 数字枚举</li>
+</ul>
+<p>这些单独都不构成漏洞，但它们<strong>拼出了这个产品的完整认证模型</strong>。下一次再打同厂商的其他资产，这些就是起点。</p>
+<blockquote>
+<p>我的习惯是：<strong>每个项目都留一份”架构画像”</strong>，不管有没有挖到洞。这份东西的价值会随时间增长，因为你迟早会再遇到同一个厂商。</p>
+</blockquote>
+<h2 id="九、我没能证明什么（限制）"><a href="#九、我没能证明什么（限制）" class="headerlink" title="九、我没能证明什么（限制）"></a>九、我没能证明什么（限制）</h2><p>这部分我写得很细，因为它是整篇报告可信度的支撑：</p>
+<ul>
+<li><strong>没有</strong>访问任何真实客户数据。所有数据端点都停在 <code>403 Not Enough Permission</code>。</li>
+<li><strong>没有</strong>验证另外 6 个同厂商 App 是否含同一组凭据。我只在 Aptoide 上拿到了这一个，其余几个被 Cloudflare 人机验证挡住。</li>
+<li><strong>没有</strong>做完整的端点遍历。我只探了 <code>v3/api-docs</code>、<code>actuator</code>、<code>prometheus</code> 和少数几个 <code>internal/</code> 路径就停手了。</li>
+<li><strong>没有</strong>声称”凭据可永久使用”。但我在报告里补了一句实际情况：凭据编译进全量分发的 APK，<strong>轮换必须发新版本</strong>，所以实际上很难快速吊销。</li>
+<li><code>privateKey</code> 那个发现只记录位置，未验证用途。</li>
+</ul>
+<h2 id="十、沉淀：移动端凭据挖掘清单"><a href="#十、沉淀：移动端凭据挖掘清单" class="headerlink" title="十、沉淀：移动端凭据挖掘清单"></a>十、沉淀：移动端凭据挖掘清单</h2><p>这套流程我后来复用到每一个带 App 的项目，命中过一次，另外几次都干净（干净也是结论）。</p>
+<p><strong>取包阶段</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 官方商店直链 → 不行就找第三方站 → 再不行找<strong>第三方站的 API</strong></li>
+<li><input disabled="" type="checkbox"> 确认拿到的是<strong>生产包</strong>（很多第三方站给的是旧版或改包）</li>
+<li><input disabled="" type="checkbox"> 记录版本号、versionCode、targetSdk</li>
+</ul>
+<p><strong>定位阶段</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> grep 产品名、内部域名后缀、<code>/api/</code>、<code>openapi</code>、<code>swagger</code></li>
+<li><input disabled="" type="checkbox"> 找到 Retrofit&#x2F;Volley 接口定义 → <strong>不要停在这里</strong></li>
+<li><input disabled="" type="checkbox"> 顺着接口找 <strong>OkHttpClient.Builder &#x2F; Interceptor &#x2F; RequestInterceptor</strong></li>
+<li><input disabled="" type="checkbox"> 找 <code>Credentials.basic</code>、<code>addHeader(&quot;Authorization&quot;</code>、<code>Bearer</code>、<code>X-Api-Key</code></li>
+</ul>
+<p><strong>验证阶段</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 先打<strong>错误凭据</strong>做对照（必须）</li>
+<li><input disabled="" type="checkbox"> 再用找到的凭据打<strong>同一个</strong>接口</li>
+<li><input disabled="" type="checkbox"> 逐层上升：登录 → 文档 → 管理端点 → 状态&#x2F;遥测</li>
+<li><input disabled="" type="checkbox"> 对<strong>其他区域&#x2F;其他环境的网关</strong>重试同一凭据</li>
+<li><input disabled="" type="checkbox"> 记录每一层的状态码语义（400&#x2F;401&#x2F;403 含义完全不同）</li>
+</ul>
+<p><strong>收尾阶段</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 明确边界：哪里是”进去了”，哪里是”角色不够”</li>
+<li><input disabled="" type="checkbox"> 写”升级条件”，不写”可能可以”</li>
+<li><input disabled="" type="checkbox"> 记录不可吊销性（编译进包 &#x3D; 轮换成本高）</li>
+</ul>
+<h2 id="十一、一点体会"><a href="#十一、一点体会" class="headerlink" title="十一、一点体会"></a>十一、一点体会</h2><p>这个洞的技术难度其实不高——<code>grep</code> 一下明文密码就出来了。真正花时间的是两件事：</p>
+<p><strong>第一件是”不停在第一眼”。</strong> Retrofit 接口只有两个方法，如果我停在那就什么都没有。是”顺着接口往上找构造层”这个动作，把我带到了凭据面前。</p>
+<p><strong>第二件是”读懂边界”。</strong> 拿到 200 之后很容易兴奋，直接写”可访问内部 API”。但真正的专业判断是：<strong>看到 403 “Not Enough Permission” 时，承认自己只能到网关这一层。</strong></p>
+<p>我现在的习惯是，每次拿到一个”能过认证”的结果，立刻问自己一句：</p>
+<blockquote>
+<p><strong>过了认证之后，我到底能看到什么？</strong></p>
+</blockquote>
+<p>这一个问题，决定了你的报告是 High 还是被 triage 打成 Informative。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online">小屁孩</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online/2026/11/26/04-apk-production-gateway-key/">https://www.xiaopihai.online/2026/11/26/04-apk-production-gateway-key/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://www.xiaopihai.online" target="_blank">小屁孩的安全博客</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E7%A7%BB%E5%8A%A8%E5%AE%89%E5%85%A8/">移动安全</a><a class="post-meta__tags" href="/tags/%E4%BF%A1%E6%81%AF%E6%B3%84%E9%9C%B2/">信息泄露</a></div><div class="post-share"><div class="social-share" data-image="/img/WZ8.webp" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">小屁孩</div><div class="author-info-description">渗透测试、安全研究、免杀对抗、漏洞分析</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/maoyichen13"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#TL-DR"><span class="toc-number">1.</span> <span class="toc-text">TL;DR</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E4%B8%BA%E4%BB%80%E4%B9%88%E5%85%88%E7%9C%8B-APK"><span class="toc-number">2.</span> <span class="toc-text">一、为什么先看 APK</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%9D%91%EF%BC%9A%E5%88%AB%E5%81%9C%E5%9C%A8%E4%BD%A0%E7%AC%AC%E4%B8%80%E7%9C%BC%E7%9C%8B%E5%88%B0%E7%9A%84%E6%8E%A5%E5%8F%A3"><span class="toc-number">3.</span> <span class="toc-text">二、第一个坑：别停在你第一眼看到的接口</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E6%89%BE%E5%88%B0%E5%87%AD%E6%8D%AE%E7%9A%84%E9%82%A3%E4%B8%80%E5%88%BB"><span class="toc-number">4.</span> <span class="toc-text">三、找到凭据的那一刻</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E9%AA%8C%E8%AF%81%EF%BC%9A%E5%9B%9B%E5%B1%82%E9%98%B6%E6%A2%AF%EF%BC%8C%E6%AF%8F%E4%B8%80%E5%B1%82%E9%83%BD%E6%94%B9%E5%8F%98%E5%88%A4%E6%96%AD"><span class="toc-number">5.</span> <span class="toc-text">四、验证：四层阶梯，每一层都改变判断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E8%AF%BB%E6%87%82%E7%8A%B6%E6%80%81%E7%A0%81%E8%83%8C%E5%90%8E%E7%9A%84%E8%AF%AD%E4%B9%89%EF%BC%9A%E8%BF%99%E6%98%AF%E6%9C%AC%E7%AF%87%E6%9C%80%E5%80%BC%E9%92%B1%E7%9A%84%E9%83%A8%E5%88%86"><span class="toc-number">6.</span> <span class="toc-text">五、读懂状态码背后的语义：这是本篇最值钱的部分</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E5%AE%9A-High%EF%BC%8C%E8%80%8C%E4%B8%8D%E6%98%AF-Critical"><span class="toc-number">7.</span> <span class="toc-text">六、为什么我定 High，而不是 Critical</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E9%82%A3%E4%B8%AA%E2%80%9D%E5%A6%82%E6%9E%9C%E2%80%A6%E2%80%A6%E5%B0%B1%E5%8D%87%E7%BA%A7%E2%80%9D%E7%9A%84%E5%88%86%E6%9E%90"><span class="toc-number">8.</span> <span class="toc-text">七、那个”如果……就升级”的分析</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E9%99%84%E5%B8%A6%E7%9A%84%E6%94%B6%E8%8E%B7%EF%BC%9A%E6%9E%B6%E6%9E%84%E7%94%BB%E5%83%8F"><span class="toc-number">9.</span> <span class="toc-text">八、附带的收获：架构画像</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81%E6%88%91%E6%B2%A1%E8%83%BD%E8%AF%81%E6%98%8E%E4%BB%80%E4%B9%88%EF%BC%88%E9%99%90%E5%88%B6%EF%BC%89"><span class="toc-number">10.</span> <span class="toc-text">九、我没能证明什么（限制）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E3%80%81%E6%B2%89%E6%B7%80%EF%BC%9A%E7%A7%BB%E5%8A%A8%E7%AB%AF%E5%87%AD%E6%8D%AE%E6%8C%96%E6%8E%98%E6%B8%85%E5%8D%95"><span class="toc-number">11.</span> <span class="toc-text">十、沉淀：移动端凭据挖掘清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E4%B8%80%E3%80%81%E4%B8%80%E7%82%B9%E4%BD%93%E4%BC%9A"><span class="toc-number">12.</span> <span class="toc-text">十一、一点体会</span></a></li></ol></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By 小屁孩</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.5"></script><script src="/js/main.js?v=5.5.5"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>

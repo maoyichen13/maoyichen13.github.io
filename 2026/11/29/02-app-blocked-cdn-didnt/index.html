@@ -1,0 +1,402 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次 | 小屁孩的安全博客</title><meta name="author" content="小屁孩"><meta name="copyright" content="小屁孩"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="脱敏声明：本文所涉漏洞已修复，文中不出现厂商名称、真实域名、可推导的资源路径规则与可枚举 ID。图片为自建测试账号上传的测试用图（无第三方内容）。本文记录的是架构层面的缺陷模式，不构成攻击指引。  TL;DR同一家厂商的两个产品，都在做”内容可见范围”控制：作者可以设定作品只给自己看、只给互相关注的人看、或者公开。 应用层做得很对——访客的权限检查拦得干干净净，未授权访问会被跳到拒绝页。 但图片">
+<meta property="og:type" content="article">
+<meta property="og:title" content="应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次">
+<meta property="og:url" content="https://www.xiaopihai.online/2026/11/29/02-app-blocked-cdn-didnt/index.html">
+<meta property="og:site_name" content="小屁孩的安全博客">
+<meta property="og:description" content="脱敏声明：本文所涉漏洞已修复，文中不出现厂商名称、真实域名、可推导的资源路径规则与可枚举 ID。图片为自建测试账号上传的测试用图（无第三方内容）。本文记录的是架构层面的缺陷模式，不构成攻击指引。  TL;DR同一家厂商的两个产品，都在做”内容可见范围”控制：作者可以设定作品只给自己看、只给互相关注的人看、或者公开。 应用层做得很对——访客的权限检查拦得干干净净，未授权访问会被跳到拒绝页。 但图片">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://www.xiaopihai.online/img/WZ6.webp">
+<meta property="article:published_time" content="2026-11-29T14:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T09:05:59.625Z">
+<meta property="article:author" content="小屁孩">
+<meta property="article:tag" content="CDN">
+<meta property="article:tag" content="访问控制">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www.xiaopihai.online/img/WZ6.webp"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次",
+  "url": "https://www.xiaopihai.online/2026/11/29/02-app-blocked-cdn-didnt/",
+  "image": "https://www.xiaopihai.online/img/WZ6.webp",
+  "datePublished": "2026-11-29T14:00:00.000Z",
+  "dateModified": "2026-12-30T09:05:59.625Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "小屁孩",
+      "url": "https://www.xiaopihai.online"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://www.xiaopihai.online/2026/11/29/02-app-blocked-cdn-didnt/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1a1a')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">小屁孩的安全博客</span></a><a class="nav-page-title" href="/"><span class="site-name">应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">应用层拦住了，CDN 没拦：同一个架构缺陷我遇到了两次</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-categories"><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><blockquote>
+<p><strong>脱敏声明</strong>：本文所涉漏洞已修复，文中不出现厂商名称、真实域名、可推导的资源路径规则与可枚举 ID。图片为自建测试账号上传的测试用图（无第三方内容）。本文记录的是<strong>架构层面的缺陷模式</strong>，不构成攻击指引。</p>
+</blockquote>
+<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><p>同一家厂商的两个产品，都在做”内容可见范围”控制：作者可以设定作品只给自己看、只给互相关注的人看、或者公开。</p>
+<p><strong>应用层做得很对</strong>——访客的权限检查拦得干干净净，未授权访问会被跳到拒绝页。</p>
+<p><strong>但图片托管在独立的 CDN 域名上，CDN 完全不看可见性设置。</strong></p>
+<p>这是同一个架构缺陷的两次独立出现。第一次我判 Low，第二次同样的根因却是 Medium——差别只在<strong>一个</strong>地方：图片 URL 能不能被猜出来。</p>
+<p>这篇文章讲的就是这个”只差一个变量，危害差一级”的对比，以及它背后那个特别常见的架构问题。</p>
+<hr>
+<h2 id="一、先讲这个架构，因为它是土壤"><a href="#一、先讲这个架构，因为它是土壤" class="headerlink" title="一、先讲这个架构，因为它是土壤"></a>一、先讲这个架构，因为它是土壤</h2><p>这类 UGC 平台（作品、插画、小说、帖子）的典型部署是这样的：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">                    ┌─────────────────┐</span><br><span class="line">访问者 ────────────►│ 应用服务器        │  ① 查权限</span><br><span class="line">                    │  （PHP/CI/Laravel）│     检查&quot;你能不能看&quot;</span><br><span class="line">                    └────────┬────────┘</span><br><span class="line">                             │ ② 返回 HTML，里面带图片 URL</span><br><span class="line">                             ▼</span><br><span class="line">                    ┌─────────────────┐</span><br><span class="line">访问者 ────────────►│  独立 CDN 域名    │  ③ 直接吐图</span><br><span class="line">   （图片请求）      │  （对象存储+CF）   │     ❗ 不查权限</span><br><span class="line">                    └─────────────────┘</span><br></pre></td></tr></table></figure>
+
+<p>正常设计下这套是安全的，因为它依赖一个隐含假设：</p>
+<blockquote>
+<p><strong>“你拿不到图片 URL，除非应用层先把 URL 给你。”</strong></p>
+</blockquote>
+<p>这个假设在**”图片 URL 不可猜”**的时候成立。</p>
+<p>但只要 URL 有一点可预测性——哪怕是”文件名是随机 hex，但目录是资源 ID”——整个权限模型就只剩下”应用层的 HTML 里不输出它”这一层皮。</p>
+<p>而 CDN 那边，是个完全独立的系统，它只知道”这个对象存在”，不知道”这个对象该不该给这个人看”。</p>
+<h2 id="二、第一个目标：应用层对，CDN-错"><a href="#二、第一个目标：应用层对，CDN-错" class="headerlink" title="二、第一个目标：应用层对，CDN 错"></a>二、第一个目标：应用层对，CDN 错</h2><p>我先在一个封闭式 SNS 上测（只有关注关系才能看到内容，类似”互关可见”的社交产品）。</p>
+<h3 id="2-1-建立基线：先确认应用层真的在拦"><a href="#2-1-建立基线：先确认应用层真的在拦" class="headerlink" title="2.1 建立基线：先确认应用层真的在拦"></a>2.1 建立基线：先确认应用层真的在拦</h3><p>这一步很多人会跳过，但它决定了后面所有结论的可信度。我用两个账号做对照：</p>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>与作者关系</th>
+<th>应用层表现</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>账号 A</td>
+<td>作者本人</td>
+<td>正常看到图片</td>
+</tr>
+<tr>
+<td>账号 B</td>
+<td>陌生人（零互关）</td>
+<td>明确拒绝，回一个”閲覧制限”拒绝页</td>
+</tr>
+</tbody></table>
+<p>应用层的行为完全正确。而且拒绝得很干净：<strong>详情接口的响应里根本不包含图片 URL</strong>，只有一句”这个附件有浏览限制”。</p>
+<p>这说明开发者是认真做了这件事的——不是”前端隐藏”，是服务端真的不下发。</p>
+<h3 id="2-2-转折点：URL-从哪来"><a href="#2-2-转折点：URL-从哪来" class="headerlink" title="2.2 转折点：URL 从哪来"></a>2.2 转折点：URL 从哪来</h3><p>既然服务端不下发 URL，那我就得问：<strong>我之前见过这个 URL 吗？</strong></p>
+<p>见过。作者自己在编辑页 &#x2F; 上传回执里能看到自己的图片地址。也就是说，只要图片曾经在<strong>任何</strong>被泄露的上下文里出现过一次（分享链接、缓存、搜索引擎快照、别人转发、甚至作者自己截图），这个 URL 就永久有效。</p>
+<p>于是我从自己的测试账号（作者视角）拿到 URL，然后<strong>清空所有 Cookie</strong>，用匿名身份直接请求 CDN。</p>
+<p>结果：200，图片完整返回。</p>
+<h3 id="2-3-这个洞为什么只能判-Low"><a href="#2-3-这个洞为什么只能判-Low" class="headerlink" title="2.3 这个洞为什么只能判 Low"></a>2.3 这个洞为什么只能判 Low</h3><p>到这里技术上已经成立了，但我在报告里自己把它压到了 Low，理由是：</p>
+<p><strong>这个 URL 是 64 位随机 hex，无法枚举。</strong></p>
+<p>也就是说攻击者必须”事先知道 URL”。这属于”已知 URL 就能访问”的经典问题，危害等价于”图片被别人转存了”，厂商大概率会说”这是设计如此”或者”URL 本身就是凭证”。</p>
+<p>我没有去争这个定级。<strong>低危就是低危，把它吹成高危只会让 triage 不信任你后面的所有报告。</strong></p>
+<p>但我把结论记了下来：<strong>根因是 CDN 层不校验可见性。</strong> 这个根因，会在下一个产品上变严重。</p>
+<h2 id="三、第二个目标：同一个根因，多了一个变量"><a href="#三、第二个目标：同一个根因，多了一个变量" class="headerlink" title="三、第二个目标：同一个根因，多了一个变量"></a>三、第二个目标：同一个根因，多了一个变量</h2><p>同一个厂商的另一个产品（一个插图小说 SNS），可见性设置有更多档位：</p>
+<table>
+<thead>
+<tr>
+<th>设置</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>公开</td>
+<td>所有人可见</td>
+</tr>
+<tr>
+<td>关注者可见</td>
+<td>关注作者的人可见</td>
+</tr>
+<tr>
+<td><strong>互相关注可见</strong></td>
+<td>只有互关才能看</td>
+</tr>
+<tr>
+<td>非公开</td>
+<td>只有自己</td>
+</tr>
+</tbody></table>
+<p>我先用同样的方法建基线：把自己的测试作品设成”互关可见”，然后清空 Cookie 访问详情页。</p>
+<p>应用层又一次表现完美：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">访问受限作品的详情页  →  302 跳转到 error_refollow 拒绝页</span><br></pre></td></tr></table></figure>
+
+<p><code>error_refollow</code> 这个名字甚至直接点明了是”未互关”。</p>
+<p>那 CDN 呢？同样的路径换个域名，同样的匿名身份：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">200  Content-Type: image/webp</span><br><span class="line">744 × 744，完整解码</span><br></pre></td></tr></table></figure>
+
+<p>不但能取，而且取到的是 <strong>744×744 的显示尺寸正片</strong>，不是缩略图占位。</p>
+<h3 id="3-1-关键的那个变量"><a href="#3-1-关键的那个变量" class="headerlink" title="3.1 关键的那个变量"></a>3.1 关键的那个变量</h3><p>两个产品的差别出现了。第二个产品的图片 URL 是：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">items/&#123;floor(item_id / 10000)&#125;/&#123;item_id&#125;.webp</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>目录名 &#x3D; 资源 ID 除以一万取整</li>
+<li>文件名 &#x3D; 资源 ID 本身</li>
+<li><strong>资源 ID 是连续自增整数</strong></li>
+</ul>
+<p>这意味着：<strong>URL 不需要”知道”，只需要”猜”。</strong></p>
+<p>我做了个小实验，取自己作品 ID 前后的一段连续 ID，匿名逐个请求，命中了其他用户的受限作品（<code>error_follow</code> 状态——只有关注者可见），并且拿到的同样是 744×744 的正片。</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>第一个产品</th>
+<th>第二个产品</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>应用层校验</td>
+<td>✅ 正确</td>
+<td>✅ 正确</td>
+</tr>
+<tr>
+<td>CDN 层校验</td>
+<td>❌ 缺失</td>
+<td>❌ 缺失</td>
+</tr>
+<tr>
+<td>URL 可预测</td>
+<td>❌ 64 位随机 hex</td>
+<td>✅ <strong>连续自增 ID</strong></td>
+</tr>
+<tr>
+<td>攻击者需要</td>
+<td>事先知道 URL</td>
+<td><strong>只要会数数</strong></td>
+</tr>
+<tr>
+<td>定级</td>
+<td>Low</td>
+<td><strong>Medium</strong></td>
+</tr>
+</tbody></table>
+<p><strong>根因一模一样，中间只差一个”可枚举性”，危害就从”需要前置泄露”变成”全站遍历”。</strong></p>
+<p>这就是为什么我在这个产品上判 Medium，而第一个判 Low。定级不是看”漏洞类型”，是看”攻击者需要付出什么”。</p>
+<h2 id="四、我是怎么确认”真的能取到，而不是-CF-在骗我”"><a href="#四、我是怎么确认”真的能取到，而不是-CF-在骗我”" class="headerlink" title="四、我是怎么确认”真的能取到，而不是 CF 在骗我”"></a>四、我是怎么确认”真的能取到，而不是 CF 在骗我”</h2><p>这部分我花了最多时间，因为它决定整个报告成不成立。</p>
+<p>一开始我用命令行工具请求 CDN，拿到的是 403。如果就此收工，我会得到结论”CDN 有防护，无洞”——<strong>完全错误的结论</strong>。</p>
+<p>实际情况是：该产品启用了 Cloudflare 的机器人检测，<strong>连公开作品的图片，用 curl 请求也是 403</strong>。403 不是”你没权限”，是”我不认为你是浏览器”。</p>
+<p>所以我把验证方式整个换掉了：</p>
+<ol>
+<li>用真实浏览器，<strong>清空全部 Cookie</strong>（不是开隐私窗口，是清 cookie，避免残留登录态）</li>
+<li>直接在地址栏访问图片 URL</li>
+<li>检查响应：<code>HTTP 200</code>、<code>Content-Type: image/webp</code>、图片 <code>img.complete === true</code></li>
+<li>再把同一张图在<strong>登录态</strong>和<strong>匿名态</strong>分别取一次，逐字节比对</li>
+</ol>
+<p>这个”匿名取到的字节 &#x3D;&#x3D; 作者本人取到的字节”的对比，才是真正的证据。它同时排除了三种误判：</p>
+<ul>
+<li>不是 CDN 返回了占位图（占位图字节不同）</li>
+<li>不是缓存命中了我的登录态（Cookie 已清空）</li>
+<li>不是”其实返回了空白”（图片完整解码成功）</li>
+</ul>
+<p>还有一个坑要提醒：这个产品的图片扩展名是 <code>.webp</code>，<code>_box.webp</code> 是 180×180 缩略图，<code>.jpg</code> &#x2F; <code>.png</code> <strong>全部 404</strong>。我第一次就是漏了后缀，一度以为”已经修复了”。</p>
+<blockquote>
+<p>图片类证据，<strong>必须确认扩展名</strong>。用错误的扩展名拿到 404，和”漏洞已修”看起来一模一样。</p>
+</blockquote>
+<h2 id="五、这个问题的本质：权限边界错位"><a href="#五、这个问题的本质：权限边界错位" class="headerlink" title="五、这个问题的本质：权限边界错位"></a>五、这个问题的本质：权限边界错位</h2><p>我想把这个缺陷模式抽象出来，因为它在云时代特别常见：</p>
+<p><strong>当同一个内容被两层独立的系统分别服务时，权限校验往往只做在”返回入口信息的那一层”，而不是”返回内容的那一层”。</strong></p>
+<p>常见变体：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>应用层</th>
+<th>内容层</th>
+<th>是否易被枚举</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>图片&#x2F;CDN</td>
+<td>查权限，不下发 URL</td>
+<td>直接吐文件</td>
+<td>看文件名规则</td>
+</tr>
+<tr>
+<td>预签名 URL（S3）</td>
+<td>查权限，签发 URL</td>
+<td>凭签名放行</td>
+<td>签名一般够强</td>
+</tr>
+<tr>
+<td>对象存储桶</td>
+<td>不参与</td>
+<td>桶策略决定</td>
+<td>桶名 + 路径可猜就完蛋</td>
+</tr>
+<tr>
+<td>附件下载接口</td>
+<td>查权限</td>
+<td>直接流文件</td>
+<td>看 ID 类型</td>
+</tr>
+<tr>
+<td>视频 M3U8 分片</td>
+<td>查权限，下发 index</td>
+<td>分片可直连</td>
+<td>分片路径可猜就完蛋</td>
+</tr>
+</tbody></table>
+<p>判断口诀就一句：</p>
+<blockquote>
+<p><strong>内容是不是从一个”不参与授权判断”的域名&#x2F;桶&#x2F;路径吐出来的？</strong></p>
+</blockquote>
+<p>如果是，接下来只问一件事：<strong>那个路径可不可猜？</strong></p>
+<ul>
+<li>不可猜（足够长的随机）→ 安全问题存在，但危害有限，通常是 Low</li>
+<li>可猜（自增 ID、时间戳、短 hash、可推导规则）→ 直接升级</li>
+</ul>
+<h2 id="六、修复建议"><a href="#六、修复建议" class="headerlink" title="六、修复建议"></a>六、修复建议</h2><p>我在报告里给的不是”给 CDN 加 WAF”这种表面方案，而是三条：</p>
+<ol>
+<li><strong>短期</strong>：CDN 层做签名。图片 URL 带一个短时效签名（HMAC + 过期时间），签名由应用层在鉴权通过后签发。这样 CDN 不查业务库也能判断”这个请求是不是被授权过的”。</li>
+<li><strong>中期</strong>：把”随机化”当临时缓解——URL 用不可推导的随机化文件名（不是加盐 hash 资源 ID，那仍然可推导）。这能压低危害，但<strong>不是修复</strong>，因为 URL 一旦泄露依然永久有效。</li>
+<li><strong>根本</strong>：对象存储桶设成私有，所有访问走带鉴权的代理或预签名。让”绕过应用层”这件事在网络结构上不可能。</li>
+</ol>
+<p>我在报告里特别写了一句：<strong>只做第 2 条不算修复</strong>。因为我在第一个产品上看到的就是”随机化的 URL”——它把危害压到了 Low，但根因一直在。</p>
+<h2 id="七、我没能证明什么（限制）"><a href="#七、我没能证明什么（限制）" class="headerlink" title="七、我没能证明什么（限制）"></a>七、我没能证明什么（限制）</h2><ul>
+<li>我<strong>没有</strong>大规模遍历枚举。验证”可枚举”只需要命中一两个相邻 ID 的作品，扫全站是不必要的、也不道德。</li>
+<li>我<strong>没有</strong>去验证”下载原图”（非显示尺寸）是否可达。显示尺寸已经足够证明问题，拿原图会扩大 PII 暴露面，我主动停手。</li>
+<li>我<strong>没有</strong>验证其他可见性档位（如”关注者可见”）的完整矩阵，只验证了最严格的”互关可见”——<strong>取最严格的档位证明它是破的</strong>，比证明宽松档位更有说服力。</li>
+<li>两个产品是同一厂商，但<strong>我按两个独立报告提交</strong>，因为它们有独立的拒绝逻辑和独立的修复动作。</li>
+</ul>
+<h2 id="八、沉淀：三层检查清单"><a href="#八、沉淀：三层检查清单" class="headerlink" title="八、沉淀：三层检查清单"></a>八、沉淀：三层检查清单</h2><p><strong>发现阶段</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 内容是否来自独立域名&#x2F;桶（对比 HTML 的主域和资源域）</li>
+<li><input disabled="" type="checkbox"> 该域名在<strong>匿名、清空 Cookie</strong> 状态下是否可直连</li>
+<li><input disabled="" type="checkbox"> 拒绝页是否只在前端（服务端响应里还有没有 URL）</li>
+</ul>
+<p><strong>定级阶段</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 资源标识可猜吗（自增 &#x2F; 时间戳 &#x2F; 短 hash &#x2F; 可推导规则）</li>
+<li><input disabled="" type="checkbox"> 拿到的是正片还是缩略图&#x2F;占位</li>
+<li><input disabled="" type="checkbox"> 前置条件需要”已知 URL”还是”会数数”</li>
+</ul>
+<p><strong>验证阶段（最容易翻车）</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 用<strong>真实浏览器 + 清空 Cookie</strong>，不要只用 curl（CDN 会拦脚本）</li>
+<li><input disabled="" type="checkbox"> 确认文件扩展名正确（错后缀的 404 会伪装成”已修复”）</li>
+<li><input disabled="" type="checkbox"> 匿名取到的字节 &#x3D;&#x3D; 授权用户取到的字节</li>
+<li><input disabled="" type="checkbox"> 相邻 ID 只取最小样本，不做批量遍历</li>
+</ul>
+<h2 id="九、一点体会"><a href="#九、一点体会" class="headerlink" title="九、一点体会"></a>九、一点体会</h2><p>这个案例对我最大的意义不是”挖到两个洞”，而是让我第一次真切体会到：</p>
+<p><strong>同一个根因，在不同实现细节下，危害可以差一个数量级。而决定这个差别的，往往是一个特别不起眼的细节——比如”ID 是随机的还是自增的”。</strong></p>
+<p>所以我后来写报告时，会专门留一段写”如果这个变量换成另一种，危害会怎样变”。这段话不是为了讨价还价定级，而是向 triage 证明：<strong>我理解这个洞的边界在哪。</strong></p>
+<p>理解边界，比会打洞更难。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online">小屁孩</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online/2026/11/29/02-app-blocked-cdn-didnt/">https://www.xiaopihai.online/2026/11/29/02-app-blocked-cdn-didnt/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://www.xiaopihai.online" target="_blank">小屁孩的安全博客</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E8%AE%BF%E9%97%AE%E6%8E%A7%E5%88%B6/">访问控制</a><a class="post-meta__tags" href="/tags/CDN/">CDN</a></div><div class="post-share"><div class="social-share" data-image="/img/WZ6.webp" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">小屁孩</div><div class="author-info-description">渗透测试、安全研究、免杀对抗、漏洞分析</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/maoyichen13"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#TL-DR"><span class="toc-number">1.</span> <span class="toc-text">TL;DR</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E5%85%88%E8%AE%B2%E8%BF%99%E4%B8%AA%E6%9E%B6%E6%9E%84%EF%BC%8C%E5%9B%A0%E4%B8%BA%E5%AE%83%E6%98%AF%E5%9C%9F%E5%A3%A4"><span class="toc-number">2.</span> <span class="toc-text">一、先讲这个架构，因为它是土壤</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E7%AC%AC%E4%B8%80%E4%B8%AA%E7%9B%AE%E6%A0%87%EF%BC%9A%E5%BA%94%E7%94%A8%E5%B1%82%E5%AF%B9%EF%BC%8CCDN-%E9%94%99"><span class="toc-number">3.</span> <span class="toc-text">二、第一个目标：应用层对，CDN 错</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E5%BB%BA%E7%AB%8B%E5%9F%BA%E7%BA%BF%EF%BC%9A%E5%85%88%E7%A1%AE%E8%AE%A4%E5%BA%94%E7%94%A8%E5%B1%82%E7%9C%9F%E7%9A%84%E5%9C%A8%E6%8B%A6"><span class="toc-number">3.1.</span> <span class="toc-text">2.1 建立基线：先确认应用层真的在拦</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E8%BD%AC%E6%8A%98%E7%82%B9%EF%BC%9AURL-%E4%BB%8E%E5%93%AA%E6%9D%A5"><span class="toc-number">3.2.</span> <span class="toc-text">2.2 转折点：URL 从哪来</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E8%BF%99%E4%B8%AA%E6%B4%9E%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8F%AA%E8%83%BD%E5%88%A4-Low"><span class="toc-number">3.3.</span> <span class="toc-text">2.3 这个洞为什么只能判 Low</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E7%AC%AC%E4%BA%8C%E4%B8%AA%E7%9B%AE%E6%A0%87%EF%BC%9A%E5%90%8C%E4%B8%80%E4%B8%AA%E6%A0%B9%E5%9B%A0%EF%BC%8C%E5%A4%9A%E4%BA%86%E4%B8%80%E4%B8%AA%E5%8F%98%E9%87%8F"><span class="toc-number">4.</span> <span class="toc-text">三、第二个目标：同一个根因，多了一个变量</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E5%85%B3%E9%94%AE%E7%9A%84%E9%82%A3%E4%B8%AA%E5%8F%98%E9%87%8F"><span class="toc-number">4.1.</span> <span class="toc-text">3.1 关键的那个变量</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E7%A1%AE%E8%AE%A4%E2%80%9D%E7%9C%9F%E7%9A%84%E8%83%BD%E5%8F%96%E5%88%B0%EF%BC%8C%E8%80%8C%E4%B8%8D%E6%98%AF-CF-%E5%9C%A8%E9%AA%97%E6%88%91%E2%80%9D"><span class="toc-number">5.</span> <span class="toc-text">四、我是怎么确认”真的能取到，而不是 CF 在骗我”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E8%BF%99%E4%B8%AA%E9%97%AE%E9%A2%98%E7%9A%84%E6%9C%AC%E8%B4%A8%EF%BC%9A%E6%9D%83%E9%99%90%E8%BE%B9%E7%95%8C%E9%94%99%E4%BD%8D"><span class="toc-number">6.</span> <span class="toc-text">五、这个问题的本质：权限边界错位</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E4%BF%AE%E5%A4%8D%E5%BB%BA%E8%AE%AE"><span class="toc-number">7.</span> <span class="toc-text">六、修复建议</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E6%88%91%E6%B2%A1%E8%83%BD%E8%AF%81%E6%98%8E%E4%BB%80%E4%B9%88%EF%BC%88%E9%99%90%E5%88%B6%EF%BC%89"><span class="toc-number">8.</span> <span class="toc-text">七、我没能证明什么（限制）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E6%B2%89%E6%B7%80%EF%BC%9A%E4%B8%89%E5%B1%82%E6%A3%80%E6%9F%A5%E6%B8%85%E5%8D%95"><span class="toc-number">9.</span> <span class="toc-text">八、沉淀：三层检查清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81%E4%B8%80%E7%82%B9%E4%BD%93%E4%BC%9A"><span class="toc-number">10.</span> <span class="toc-text">九、一点体会</span></a></li></ol></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By 小屁孩</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.5"></script><script src="/js/main.js?v=5.5.5"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>

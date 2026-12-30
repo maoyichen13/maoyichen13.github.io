@@ -1,0 +1,442 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>验证码爆破的三种&quot;死法&quot;：同一类漏洞，三家公司三种防护水位 | 小屁孩的安全博客</title><meta name="author" content="小屁孩"><meta name="copyright" content="小屁孩"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="脱敏声明：本文涉及的三处漏洞均已修复。文中不出现厂商名称、真实域名、接口路径与可执行的请求构造；所有厂商以代号表示（甲方 &#x2F; 乙方 &#x2F; 丙方）。本文是对同类漏洞在不同防护水位下的表现做的横向归纳，不含可操作细节。  TL;DR6 位数字验证码 &#x3D; 100 万种可能。它到底安不安全，完全取决于服务端允不允许你一直试。 我在半年内对三个不同产品测过同一类”OTP 无限制">
+<meta property="og:type" content="article">
+<meta property="og:title" content="验证码爆破的三种&quot;死法&quot;：同一类漏洞，三家公司三种防护水位">
+<meta property="og:url" content="https://www.xiaopihai.online/2026/11/30/03-otp-bruteforce-three-failures/index.html">
+<meta property="og:site_name" content="小屁孩的安全博客">
+<meta property="og:description" content="脱敏声明：本文涉及的三处漏洞均已修复。文中不出现厂商名称、真实域名、接口路径与可执行的请求构造；所有厂商以代号表示（甲方 &#x2F; 乙方 &#x2F; 丙方）。本文是对同类漏洞在不同防护水位下的表现做的横向归纳，不含可操作细节。  TL;DR6 位数字验证码 &#x3D; 100 万种可能。它到底安不安全，完全取决于服务端允不允许你一直试。 我在半年内对三个不同产品测过同一类”OTP 无限制">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://www.xiaopihai.online/img/WZ7.webp">
+<meta property="article:published_time" content="2026-11-30T02:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T09:05:59.625Z">
+<meta property="article:author" content="小屁孩">
+<meta property="article:tag" content="密码与OTP">
+<meta property="article:tag" content="工具与方法">
+<meta property="article:tag" content="账号接管">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www.xiaopihai.online/img/WZ7.webp"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "验证码爆破的三种\"死法\"：同一类漏洞，三家公司三种防护水位",
+  "url": "https://www.xiaopihai.online/2026/11/30/03-otp-bruteforce-three-failures/",
+  "image": "https://www.xiaopihai.online/img/WZ7.webp",
+  "datePublished": "2026-11-30T02:00:00.000Z",
+  "dateModified": "2026-12-30T09:05:59.625Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "小屁孩",
+      "url": "https://www.xiaopihai.online"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://www.xiaopihai.online/2026/11/30/03-otp-bruteforce-three-failures/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1a1a')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '验证码爆破的三种"死法"：同一类漏洞，三家公司三种防护水位',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">小屁孩的安全博客</span></a><a class="nav-page-title" href="/"><span class="site-name">验证码爆破的三种&quot;死法&quot;：同一类漏洞，三家公司三种防护水位</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">验证码爆破的三种&quot;死法&quot;：同一类漏洞，三家公司三种防护水位</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-categories"><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E6%96%B9%E6%B3%95%E8%AE%BA/">方法论</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><blockquote>
+<p><strong>脱敏声明</strong>：本文涉及的三处漏洞均已修复。文中不出现厂商名称、真实域名、接口路径与可执行的请求构造；所有厂商以代号表示（甲方 &#x2F; 乙方 &#x2F; 丙方）。本文是对<strong>同类漏洞在不同防护水位下的表现</strong>做的横向归纳，不含可操作细节。</p>
+</blockquote>
+<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><p>6 位数字验证码 &#x3D; 100 万种可能。它到底安不安全，<strong>完全取决于服务端允不允许你一直试</strong>。</p>
+<p>我在半年内对三个不同产品测过同一类”OTP 无限制”问题，三家给出的答案分别是：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>甲方（活动票务）</th>
+<th>乙方（州立公园预订）</th>
+<th>丙方（密码管理器）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>连续错码</td>
+<td><strong>250 次</strong></td>
+<td><strong>59 次</strong></td>
+<td>第 <strong>4 次</strong></td>
+</tr>
+<tr>
+<td>服务端锁定</td>
+<td>❌ 无</td>
+<td>❌ 无</td>
+<td>✅ 有</td>
+</tr>
+<tr>
+<td>渐进延迟</td>
+<td>❌ 无（恒定 ~550ms）</td>
+<td>❌ 无（1.2–2.2s 波动）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CAPTCHA</td>
+<td>❌ 无</td>
+<td>❌ 无</td>
+<td>—</td>
+</tr>
+<tr>
+<td>错码后 OTP 是否失效</td>
+<td>❌ 不失效</td>
+<td>❌ 不失效</td>
+<td>—</td>
+</tr>
+<tr>
+<td>结论</td>
+<td><strong>可接管</strong></td>
+<td><strong>可接管</strong></td>
+<td><strong>防护正确</strong></td>
+</tr>
+</tbody></table>
+<p>这篇文章不吹”我挖到了几个 OTP 洞”，而是想讲清楚：<strong>同样是”没有锁定”，为什么有些是漏洞、有些不是；以及怎么用一个统一的方法把它测清楚。</strong></p>
+<p>因为这是我在真实项目里最容易看到的两类误判：</p>
+<ul>
+<li>看到”错了很多次还能试”就直接交报告 → 被 triage 打回”这是设计”&#x2F;“你用的是同一个 session”</li>
+<li>错 5 次就 429 了 → 收工，其实换个维度还能打</li>
+</ul>
+<hr>
+<h2 id="一、先把”该测什么”列清楚"><a href="#一、先把”该测什么”列清楚" class="headerlink" title="一、先把”该测什么”列清楚"></a>一、先把”该测什么”列清楚</h2><p>OTP 爆破不是”一直错下去就完了”。它有 6 个独立的维度，每个维度都可能单独成为漏洞，也可能单独成为防护：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>维度</th>
+<th>要问的问题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><strong>失败计数</strong></td>
+<td>错 N 次后，服务端有没有计数</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>账号锁定</strong></td>
+<td>锁定的是账号，还是只是这个 session</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>IP &#x2F; 速率</strong></td>
+<td>是按 IP 限，还是按账号限，还是都没有</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>渐进延迟</strong></td>
+<td>错得越多，响应越慢吗</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>OTP 失效</strong></td>
+<td>错几次后这个码本身作废吗</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>重发机制</strong></td>
+<td>重发会不会使旧码失效、重发有没有限流</td>
+</tr>
+</tbody></table>
+<p><strong>大多数报告的通病是只测了第 1 条</strong>（”我错了 100 次都没锁”)，然后被 triage 用第 2、5、6 条驳掉。</p>
+<p>反过来，<strong>厂商最常见的”假修复”也是只修一条</strong>——比如加了 IP 限速，但账号维度不限（换个 IP 继续），或者加了前端计数（脚本绕过）。</p>
+<h2 id="二、甲方：防护只活在前端"><a href="#二、甲方：防护只活在前端" class="headerlink" title="二、甲方：防护只活在前端"></a>二、甲方：防护只活在前端</h2><h3 id="2-1-现象"><a href="#2-1-现象" class="headerlink" title="2.1 现象"></a>2.1 现象</h3><p>甲方是一个活动票务&#x2F;参会者系统。它的参会者登录流程分三步：</p>
+<ol>
+<li>用一个免认证的接口<strong>铸造一个”预票据”</strong>（session 级）</li>
+<li>提交邮箱，服务端往这个邮箱发 6 位码 —— <strong>码绑定在这张预票据上，不是绑定在账号上</strong></li>
+<li>提交「预票据 + 码」换真会话</li>
+</ol>
+<p>第 2 步这个设计是整件事的关键。<strong>码跟着”攻击者的票据”走，不跟着”受害者的账号”走。</strong></p>
+<h3 id="2-2-打的过程"><a href="#2-2-打的过程" class="headerlink" title="2.2 打的过程"></a>2.2 打的过程</h3><p>我先确认码长（这是所有 OTP 测试的第一步，很多系统的码长不是 6 位）：</p>
+<table>
+<thead>
+<tr>
+<th>提交长度</th>
+<th>服务端反应</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4 位</td>
+<td>422，长度错误</td>
+</tr>
+<tr>
+<td>8 位</td>
+<td>422，长度错误</td>
+</tr>
+<tr>
+<td>6 位</td>
+<td>通过格式校验，进入真码比对（401）</td>
+</tr>
+</tbody></table>
+<p>这个差分非常有用：<strong>它把”格式校验失败”和”真码错误”分开了</strong>。如果两者返回一样的东西，你就没法确认码长。</p>
+<p>然后开始错码。我分了三轮，共 250 次，跨 4 个独立的预票据：</p>
+<ul>
+<li>同一个码（<code>000000</code>）连打 40 次</li>
+<li>顺序段 100000–100059，共 60 次</li>
+<li>顺序段 200000–200049，共 50 次</li>
+<li>顺序段 300000–300099，共 100 次</li>
+</ul>
+<p>全程结果：<strong>清一色干净的 401</strong>。没有 423、没有 CAPTCHA、没有延迟增长（平均 ~550ms 恒定）。</p>
+<h3 id="2-3-前端那个”10-次锁定”"><a href="#2-3-前端那个”10-次锁定”" class="headerlink" title="2.3 前端那个”10 次锁定”"></a>2.3 前端那个”10 次锁定”</h3><p>我在源码里找到了唯一一处”锁定”逻辑：前端 React 组件里有个计数器，错 10 次后把按钮禁掉。</p>
+<p><strong>这个计数器对脚本请求完全无效</strong>，因为脚本根本不经过 React state。</p>
+<p>这是”防护只活在前端”的典型形态。它在报告里的价值不是”漏洞点”，而是<strong>向 triage 证明我知道厂商以为自己做过了</strong>——这一点特别重要，否则 triage 会说”我们已经有限制了”。</p>
+<h3 id="2-4-为什么这条链特别危险"><a href="#2-4-为什么这条链特别危险" class="headerlink" title="2.4 为什么这条链特别危险"></a>2.4 为什么这条链特别危险</h3><p>这里有个细节值得展开：即使厂商”失败多次后锁定参会者账号”是真的，也拦不住这条链。</p>
+<p>因为<strong>暴破发生在攻击者自己的预票据上</strong>。失败的尝试从不触碰受害者的账号记录——受害者那边一条记录都没有。</p>
+<p>也就是说这是一个<strong>完全静默、且对受害者零痕迹</strong>的攻击。再加上官方文档确认码 24 小时有效、10^6 空间在中等速率下约 14 小时扫完 —— 时间窗口完全够用。</p>
+<blockquote>
+<p>定级的关键不是”没有锁定”，而是”<strong>暴破的载体不在受害者身上</strong>“。这一句让危害从’理论’变成’必然’。</p>
+</blockquote>
+<h2 id="三、乙方：锁了账号，但没锁这个动作"><a href="#三、乙方：锁了账号，但没锁这个动作" class="headerlink" title="三、乙方：锁了账号，但没锁这个动作"></a>三、乙方：锁了账号，但没锁这个动作</h2><h3 id="3-1-现象"><a href="#3-1-现象" class="headerlink" title="3.1 现象"></a>3.1 现象</h3><p>乙方是一套政府&#x2F;州立公园的预订系统。它在密码登录之后还有一层 2FA：往邮箱发 6 位码，用户提交验证。</p>
+<h3 id="3-2-打的过程"><a href="#3-2-打的过程" class="headerlink" title="3.2 打的过程"></a>3.2 打的过程</h3><p>这个我做得更细，因为要排除”只是这个 session 被锁了”的可能。四轮实测：</p>
+<table>
+<thead>
+<tr>
+<th>轮次</th>
+<th>方式</th>
+<th>次数</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>浏览器 UI 手输</td>
+<td>8 次</td>
+<td>全部同一错误文案，无锁定</td>
+</tr>
+<tr>
+<td>2</td>
+<td>直接 HTTP 顺序</td>
+<td>20 次（29.5 秒内）</td>
+<td>全部 200，延迟 1.2–2.2s，无渐进增长</td>
+</tr>
+<tr>
+<td>3</td>
+<td>直接 HTTP 并发</td>
+<td>30 次</td>
+<td>全部 200，平均 2.1s，无限流&#x2F;无 CAPTCHA&#x2F;会话未失效</td>
+</tr>
+<tr>
+<td>4</td>
+<td>第 59 次错码</td>
+<td>1 次</td>
+<td>仍是同一错误文案，无计数、无锁定提示</td>
+</tr>
+</tbody></table>
+<p>然后<strong>第 60 次提交正确码</strong> → 登录成功，直接进入”我的账户”页面。</p>
+<p>这一步是整个测试的关键。它一次性证明了三个否定：</p>
+<ol>
+<li><strong>账号从未被锁定</strong></li>
+<li><strong>OTP 从未因失败而失效</strong></li>
+<li><strong>会话在整个爆破窗口内存活</strong></li>
+</ol>
+<p>如果我只报告”我错了 59 次都没锁”，triage 完全可以说”你最后没进去，说明有别的东西挡住了”。<strong>只有”第 60 次用正确码进去了”，才把”没有锁定”变成了”可以被利用”。</strong></p>
+<h3 id="3-3-这里我主动收窄了主张"><a href="#3-3-这里我主动收窄了主张" class="headerlink" title="3.3 这里我主动收窄了主张"></a>3.3 这里我主动收窄了主张</h3><p>写报告时我明确写了一句：</p>
+<blockquote>
+<p>「重发机制未测试，因此不对重发频率限制、以及’发新码是否使旧码失效’作任何主张。」</p>
+</blockquote>
+<p>我<strong>没有测重发</strong>，所以我<strong>不写</strong>重发相关的结论。这句话看起来是自我削弱，实际上是在保护整篇报告的可信度——一旦你写了一条自己没测的东西，triage 就有理由怀疑你其他的主张。</p>
+<blockquote>
+<p>这条经验我后来用到了每一篇报告：<strong>报告里每一条主张，都要能指回一个具体的实测动作。</strong> 指不回去的，删掉，或者明确标注”未验证”。</p>
+</blockquote>
+<h2 id="四、丙方：第-4-次就-429，而且它是对的"><a href="#四、丙方：第-4-次就-429，而且它是对的" class="headerlink" title="四、丙方：第 4 次就 429，而且它是对的"></a>四、丙方：第 4 次就 429，而且它是对的</h2><h3 id="4-1-现象"><a href="#4-1-现象" class="headerlink" title="4.1 现象"></a>4.1 现象</h3><p>丙方是一个密码管理器 —— 这类产品的安全水位本来就该高。我在测它的一个”免密&#x2F;凭据”相关接口时，顺手探了一下同域的另一个 OTP 接口。</p>
+<p>第 4 次请求就返回 429。</p>
+<h3 id="4-2-这个”堵死”本身是有价值的"><a href="#4-2-这个”堵死”本身是有价值的" class="headerlink" title="4.2 这个”堵死”本身是有价值的"></a>4.2 这个”堵死”本身是有价值的</h3><p>我没有在这里硬凿。但我做了一件很有用的事：<strong>在同一时间窗口、同一 host、同一路径前缀下，对比了另一个接口的限流行为。</strong></p>
+<p>结果很干净：</p>
+<table>
+<thead>
+<tr>
+<th>接口</th>
+<th>第 N 次触发 429</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>接口 X（我要报的那个）</td>
+<td><strong>第 70 次仍未触发</strong></td>
+</tr>
+<tr>
+<td>接口 Y（同域、同前缀）</td>
+<td><strong>第 4 次触发</strong></td>
+</tr>
+</tbody></table>
+<p>这个对照的价值在于：它证明了<strong>限流中间件是存在的、是生效的</strong>。所以接口 X 上没有限流，不是”全局关掉了”，而是<strong>这一个 action 被单独漏掉了</strong>。</p>
+<p>这就是”负结果也能用”的典型例子。丙方的 OTP 是安全的（防护正确），但丙方的另一个接口不是 —— 而<strong>我能证明它是”漏了”，不是”没做”</strong>，靠的就是这个同域对照。</p>
+<blockquote>
+<p>顺带一提，这个对照后来直接成了我报告里最有说服力的一段。厂商的修复也很快，因为他们一看就知道问题在哪。</p>
+</blockquote>
+<h2 id="五、横向归纳：三种防护水位，三种定级"><a href="#五、横向归纳：三种防护水位，三种定级" class="headerlink" title="五、横向归纳：三种防护水位，三种定级"></a>五、横向归纳：三种防护水位，三种定级</h2><p>把三家放在一张表里看，规律就出来了：</p>
+<table>
+<thead>
+<tr>
+<th>防护水位</th>
+<th>表现</th>
+<th>我的定级</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>零防护</strong></td>
+<td>无计数、无锁定、无限流、OTP 不失效</td>
+<td>High</td>
+<td>10^6 空间可直接扫完，且对受害者零痕迹</td>
+</tr>
+<tr>
+<td><strong>部分防护</strong></td>
+<td>有计数&#x2F;锁定，但只覆盖某个维度（前端计数、单 session、单 IP）</td>
+<td>High（若可绕过）</td>
+<td>绕过成本低，仍可达到全空间枚举</td>
+</tr>
+<tr>
+<td><strong>完整防护</strong></td>
+<td>按账号限速 + OTP 失效 + 重发限流</td>
+<td>不报（防护正确）</td>
+<td>无可利用路径</td>
+</tr>
+</tbody></table>
+<p>再进一步，<strong>“部分防护”里哪种最容易被误判为”完整防护”</strong>？我遇到过三种：</p>
+<ol>
+<li><strong>前端计数</strong>（甲方）—— 脚本完全无视</li>
+<li><strong>单 session 锁定</strong>（很多产品都这样）—— 开新 session 就绕过</li>
+<li><strong>只按 IP 限</strong>（最常见的”假修复”）—— 换 IP &#x2F; 换代理池就绕过</li>
+</ol>
+<p>这三种在”浏览器手点 5 次被锁了”的视角下，看起来都像修好了。<strong>只有用脚本跨 session &#x2F; 跨 IP 打一次，才能分辨。</strong></p>
+<h2 id="六、一个可复用的测试流程"><a href="#六、一个可复用的测试流程" class="headerlink" title="六、一个可复用的测试流程"></a>六、一个可复用的测试流程</h2><p>我后来把 OTP 测试固化成这么一套，跑完大概 20 分钟：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line">① 确认码长</span><br><span class="line">   └─ 提交 4/5/6/7/8 位，看是否长度差分（422 vs 401）</span><br><span class="line"></span><br><span class="line">② 确认码的&quot;载体&quot;</span><br><span class="line">   └─ 码是绑账号，还是绑 session/预票据？</span><br><span class="line">   └─ 判据：换一个 session 用同一个码，还能过吗？</span><br><span class="line"></span><br><span class="line">③ 单维度递增</span><br><span class="line">   ├─ 同一 session 连续错 20 次 → 有无 429/423/延迟</span><br><span class="line">   ├─ 新 session 继续错 → 锁定是 session 级还是账号级</span><br><span class="line">   └─ 换 IP 继续错 → 限流是 IP 级还是账号级</span><br><span class="line"></span><br><span class="line">④ 关键一步：错 N 次后用正确码</span><br><span class="line">   └─ 能进去 = 锁定不存在；进不去 = 锁定存在（但要看它锁的是什么）</span><br><span class="line"></span><br><span class="line">⑤ 重发维度（如果时间允许）</span><br><span class="line">   ├─ 重发有没有限流</span><br><span class="line">   └─ 重发是否使旧码失效</span><br><span class="line"></span><br><span class="line">⑥ 对照</span><br><span class="line">   └─ 同域另一个 OTP 接口的限流行为，作为&quot;中间件是否存在&quot;的基线</span><br></pre></td></tr></table></figure>
+
+<p><strong>第 ④ 步是分水岭。</strong> 没有它，你只能证明”服务端让我错了 N 次”；有了它，你能证明”服务端让我错了 N 次，然后我进去了”。</p>
+<h2 id="七、我没能证明什么"><a href="#七、我没能证明什么" class="headerlink" title="七、我没能证明什么"></a>七、我没能证明什么</h2><ul>
+<li>三家我都<strong>没有</strong>去真正猜中一个真实用户的码。甲乙方我是用自己的测试账号完整验证的链路，丙方直接是防护正确。</li>
+<li>甲方的<strong>重发机制</strong>我只测了”同一票据连发 10 次不同邮箱全部 200”，没有测”重发是否使旧码失效”。</li>
+<li>乙方的<strong>跨 IP 行为</strong>只做了单发错码的补充测试，没有做跨 IP 的持续爆破。</li>
+<li>我<strong>没有</strong>测”码在有效期内被使用后能否复用”（一次性语义）以外的变体。</li>
+</ul>
+<p>这些限制我都写进了报告。<strong>主动列限制不会让报告变弱，反而会让 triage 觉得这个人不吹。</strong></p>
+<h2 id="八、一点体会"><a href="#八、一点体会" class="headerlink" title="八、一点体会"></a>八、一点体会</h2><p>同样是”OTP 没有锁定”，三家的结论完全不同。差别不在漏洞类型，而在<strong>你测到了第几层</strong>：</p>
+<ul>
+<li>只测”错很多次不锁” → 你只能交出去一篇容易被驳的报告</li>
+<li>测到”错 N 次后用正确码进去了” → 这是一篇无法被驳的报告</li>
+<li>测到”同域对照证明是漏挂而不是全局关闭” → 这是一篇让厂商立刻想修的 report</li>
+</ul>
+<p><strong>深度不是靠”打了多少次”，是靠”每多打一次，排除了哪一种反驳”。</strong></p>
+<p>我后来判断一篇报告能不能交，用的就是这一条标准：<strong>如果 triage 要驳我，他会说什么？我有没有已经堵住他？</strong></p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online">小屁孩</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online/2026/11/30/03-otp-bruteforce-three-failures/">https://www.xiaopihai.online/2026/11/30/03-otp-bruteforce-three-failures/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://www.xiaopihai.online" target="_blank">小屁孩的安全博客</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E8%B4%A6%E5%8F%B7%E6%8E%A5%E7%AE%A1/">账号接管</a><a class="post-meta__tags" href="/tags/%E5%AF%86%E7%A0%81%E4%B8%8EOTP/">密码与OTP</a><a class="post-meta__tags" href="/tags/%E5%B7%A5%E5%85%B7%E4%B8%8E%E6%96%B9%E6%B3%95/">工具与方法</a></div><div class="post-share"><div class="social-share" data-image="/img/WZ7.webp" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">小屁孩</div><div class="author-info-description">渗透测试、安全研究、免杀对抗、漏洞分析</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/maoyichen13"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#TL-DR"><span class="toc-number">1.</span> <span class="toc-text">TL;DR</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E5%85%88%E6%8A%8A%E2%80%9D%E8%AF%A5%E6%B5%8B%E4%BB%80%E4%B9%88%E2%80%9D%E5%88%97%E6%B8%85%E6%A5%9A"><span class="toc-number">2.</span> <span class="toc-text">一、先把”该测什么”列清楚</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E7%94%B2%E6%96%B9%EF%BC%9A%E9%98%B2%E6%8A%A4%E5%8F%AA%E6%B4%BB%E5%9C%A8%E5%89%8D%E7%AB%AF"><span class="toc-number">3.</span> <span class="toc-text">二、甲方：防护只活在前端</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E7%8E%B0%E8%B1%A1"><span class="toc-number">3.1.</span> <span class="toc-text">2.1 现象</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E6%89%93%E7%9A%84%E8%BF%87%E7%A8%8B"><span class="toc-number">3.2.</span> <span class="toc-text">2.2 打的过程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E5%89%8D%E7%AB%AF%E9%82%A3%E4%B8%AA%E2%80%9D10-%E6%AC%A1%E9%94%81%E5%AE%9A%E2%80%9D"><span class="toc-number">3.3.</span> <span class="toc-text">2.3 前端那个”10 次锁定”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%99%E6%9D%A1%E9%93%BE%E7%89%B9%E5%88%AB%E5%8D%B1%E9%99%A9"><span class="toc-number">3.4.</span> <span class="toc-text">2.4 为什么这条链特别危险</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E4%B9%99%E6%96%B9%EF%BC%9A%E9%94%81%E4%BA%86%E8%B4%A6%E5%8F%B7%EF%BC%8C%E4%BD%86%E6%B2%A1%E9%94%81%E8%BF%99%E4%B8%AA%E5%8A%A8%E4%BD%9C"><span class="toc-number">4.</span> <span class="toc-text">三、乙方：锁了账号，但没锁这个动作</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E7%8E%B0%E8%B1%A1"><span class="toc-number">4.1.</span> <span class="toc-text">3.1 现象</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E6%89%93%E7%9A%84%E8%BF%87%E7%A8%8B"><span class="toc-number">4.2.</span> <span class="toc-text">3.2 打的过程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E8%BF%99%E9%87%8C%E6%88%91%E4%B8%BB%E5%8A%A8%E6%94%B6%E7%AA%84%E4%BA%86%E4%B8%BB%E5%BC%A0"><span class="toc-number">4.3.</span> <span class="toc-text">3.3 这里我主动收窄了主张</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E4%B8%99%E6%96%B9%EF%BC%9A%E7%AC%AC-4-%E6%AC%A1%E5%B0%B1-429%EF%BC%8C%E8%80%8C%E4%B8%94%E5%AE%83%E6%98%AF%E5%AF%B9%E7%9A%84"><span class="toc-number">5.</span> <span class="toc-text">四、丙方：第 4 次就 429，而且它是对的</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E7%8E%B0%E8%B1%A1"><span class="toc-number">5.1.</span> <span class="toc-text">4.1 现象</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E8%BF%99%E4%B8%AA%E2%80%9D%E5%A0%B5%E6%AD%BB%E2%80%9D%E6%9C%AC%E8%BA%AB%E6%98%AF%E6%9C%89%E4%BB%B7%E5%80%BC%E7%9A%84"><span class="toc-number">5.2.</span> <span class="toc-text">4.2 这个”堵死”本身是有价值的</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E6%A8%AA%E5%90%91%E5%BD%92%E7%BA%B3%EF%BC%9A%E4%B8%89%E7%A7%8D%E9%98%B2%E6%8A%A4%E6%B0%B4%E4%BD%8D%EF%BC%8C%E4%B8%89%E7%A7%8D%E5%AE%9A%E7%BA%A7"><span class="toc-number">6.</span> <span class="toc-text">五、横向归纳：三种防护水位，三种定级</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E4%B8%80%E4%B8%AA%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E6%B5%8B%E8%AF%95%E6%B5%81%E7%A8%8B"><span class="toc-number">7.</span> <span class="toc-text">六、一个可复用的测试流程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E6%88%91%E6%B2%A1%E8%83%BD%E8%AF%81%E6%98%8E%E4%BB%80%E4%B9%88"><span class="toc-number">8.</span> <span class="toc-text">七、我没能证明什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E4%B8%80%E7%82%B9%E4%BD%93%E4%BC%9A"><span class="toc-number">9.</span> <span class="toc-text">八、一点体会</span></a></li></ol></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By 小屁孩</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.5"></script><script src="/js/main.js?v=5.5.5"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>

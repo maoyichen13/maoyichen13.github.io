@@ -1,0 +1,370 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队 | 小屁孩的安全博客</title><meta name="author" content="小屁孩"><meta name="copyright" content="小屁孩"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="脱敏声明：该漏洞提交当日即由厂商修复并复验。文中不出现厂商名称、真实域名、真实 workspace ID、真实 secret；产品代号”某终端安全 SaaS”。所有验证均在我自己的 trial 工作区内完成，未访问任何其他租户数据。文中不含可复现的下载与注册步骤。  TL;DR一个终端安全产品（EDR 类）的 agent 安装包，可以在未认证的情况下按 workspace ID 下载。 而 ma">
+<meta property="og:type" content="article">
+<meta property="og:title" content="一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队">
+<meta property="og:url" content="https://www.xiaopihai.online/2026/11/23/07-workspace-id-as-credential/index.html">
+<meta property="og:site_name" content="小屁孩的安全博客">
+<meta property="og:description" content="脱敏声明：该漏洞提交当日即由厂商修复并复验。文中不出现厂商名称、真实域名、真实 workspace ID、真实 secret；产品代号”某终端安全 SaaS”。所有验证均在我自己的 trial 工作区内完成，未访问任何其他租户数据。文中不含可复现的下载与注册步骤。  TL;DR一个终端安全产品（EDR 类）的 agent 安装包，可以在未认证的情况下按 workspace ID 下载。 而 ma">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://www.xiaopihai.online/img/WZ11.webp">
+<meta property="article:published_time" content="2026-11-23T12:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T09:05:59.625Z">
+<meta property="article:author" content="小屁孩">
+<meta property="article:tag" content="信息泄露">
+<meta property="article:tag" content="白盒审计">
+<meta property="article:tag" content="访问控制">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www.xiaopihai.online/img/WZ11.webp"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队",
+  "url": "https://www.xiaopihai.online/2026/11/23/07-workspace-id-as-credential/",
+  "image": "https://www.xiaopihai.online/img/WZ11.webp",
+  "datePublished": "2026-11-23T12:00:00.000Z",
+  "dateModified": "2026-12-30T09:05:59.625Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "小屁孩",
+      "url": "https://www.xiaopihai.online"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://www.xiaopihai.online/2026/11/23/07-workspace-id-as-credential/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1a1a')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">小屁孩的安全博客</span></a><a class="nav-page-title" href="/"><span class="site-name">一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">一个 workspace ID 当成凭证用：从公开的安装包下载到接管整个终端舰队</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-categories"><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/SRC%E5%AE%9E%E6%88%98/">SRC实战</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><blockquote>
+<p><strong>脱敏声明</strong>：该漏洞提交当日即由厂商修复并复验。文中不出现厂商名称、真实域名、真实 workspace ID、真实 secret；产品代号”某终端安全 SaaS”。所有验证均在<strong>我自己的 trial 工作区</strong>内完成，未访问任何其他租户数据。文中不含可复现的下载与注册步骤。</p>
+</blockquote>
+<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><p>一个终端安全产品（EDR 类）的 agent 安装包，可以<strong>在未认证的情况下</strong>按 workspace ID 下载。</p>
+<p>而 macOS 安装包里，嵌着一个<strong>活的 Fleet enrollment secret</strong>。</p>
+<p>拿到它意味着：任何人只要知道一个 workspace ID，就能把自己的机器”注册”进那个租户的终端舰队，并且拉走该租户的 osquery 配置。</p>
+<p><strong>整个访问控制的唯一载体，是一个 6 字符的 workspace ID</strong> —— 而这个 ID 被产品自己的公开前端直接发给未登录访客，至少 52 个可从前端 bundle 里抠出来，还会出现在仪表盘 URL 里。</p>
+<p>这是我这半年见过最典型的「<strong>把一个标识符当成了一把钥匙</strong>」。</p>
+<hr>
+<h2 id="一、这个洞是”顺着正常流程”发现的"><a href="#一、这个洞是”顺着正常流程”发现的" class="headerlink" title="一、这个洞是”顺着正常流程”发现的"></a>一、这个洞是”顺着正常流程”发现的</h2><p>我一开始没想打供应链。我在测这个产品的主 Web 应用，看它有哪些公开端点。</p>
+<p>在查文档时看到官方安装指南里写着：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">curl -s <span class="string">&quot;&lt;installer-script-url&gt;&quot;</span> | bash -s [workspace-id]</span><br></pre></td></tr></table></figure>
+
+<p>这行命令非常有用，因为它明确告诉我三件事：</p>
+<ol>
+<li><strong>存在一个安装脚本</strong>，而且是设计成 <code>curl | bash</code> 的</li>
+<li><strong>它接受 workspace-id 作为参数</strong></li>
+<li><strong>这个脚本本身不需要任何凭证就能拿到</strong></li>
+</ol>
+<p>于是我做了最自然的一件事：<strong>去看这个脚本到底在干什么。</strong></p>
+<h2 id="二、脚本比文档诚实"><a href="#二、脚本比文档诚实" class="headerlink" title="二、脚本比文档诚实"></a>二、脚本比文档诚实</h2><p>安装脚本里有一行，是把安装包下载下来：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">LINK=<span class="string">&quot;&lt;download-base&gt;/&lt;workspace-id&gt;/&lt;agent-package&gt;&quot;</span></span><br><span class="line">HTTP_CODE=$(curl -o <span class="string">&quot;<span class="variable">$FILE_NAME</span>&quot;</span> -w <span class="string">&quot;%&#123;http_code&#125;&quot;</span> <span class="string">&quot;<span class="variable">$LINK</span>&quot;</span> -LS)</span><br></pre></td></tr></table></figure>
+
+<p>这一行的信息量极大：</p>
+<ul>
+<li>下载 URL 是<strong>拼出来的</strong>：base + workspace ID + 固定文件名</li>
+<li><strong>没有任何 token、签名、过期时间</strong></li>
+<li>甚至文档里还提供了一个 <code>--staging</code> 变体，路径结构完全一样</li>
+</ul>
+<p>也就是说：<strong>这个下载端点的设计意图就是”无认证”</strong>。这不是漏配，这是产品设计。</p>
+<p>那么问题就变成：<strong>为什么”无认证”在这里是可以接受的？</strong></p>
+<p>答案只能有一个：设计者认为 <strong>workspace ID 本身就是凭证</strong>。</p>
+<h2 id="三、这个假设有多脆弱"><a href="#三、这个假设有多脆弱" class="headerlink" title="三、这个假设有多脆弱"></a>三、这个假设有多脆弱</h2><p>接下来我做了一件在测”ID 是否算凭证”时必做的事：<strong>数一数这个 ID 有多容易被拿到。</strong></p>
+<table>
+<thead>
+<tr>
+<th>渠道</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>公开的前端 JS bundle</td>
+<td><strong>至少 52 个 workspace ID 直接硬编码</strong></td>
+</tr>
+<tr>
+<td>仪表盘 URL 路径</td>
+<td>workspace ID 出现在地址栏里</td>
+</tr>
+<tr>
+<td>搜索结果 &#x2F; 截图 &#x2F; 文档示例</td>
+<td>都会泄露</td>
+</tr>
+</tbody></table>
+<p>52 个这个数字不是我扫出来的，是<strong>产品自己的前端 bundle 里明文写着的</strong>——大概率是某个内部客户列表或默认工作区枚举被打包进了生产构建。</p>
+<p><strong>一个 6 字符的 ID，还被公开分发 52 份。它不可能承担”凭证”这个职责。</strong></p>
+<blockquote>
+<p>这里是本篇第一个可复用的判断：<strong>当你要评估”某个标识符能不能算凭证”时，去数它的分发渠道。</strong> 出现在 URL、前端包、文档示例、客服截图里的东西，都不是秘密。</p>
+</blockquote>
+<h2 id="四、转折：安装包里有什么"><a href="#四、转折：安装包里有什么" class="headerlink" title="四、转折：安装包里有什么"></a>四、转折：安装包里有什么</h2><p>到这一步，”未授权下载安装包”本身已经成立了，但危害很难说清——毕竟安装包本来就是要发给用户的东西。</p>
+<p><strong>真正的转折点是拆开这个包。</strong></p>
+<p>macOS 的安装包里，除了二进制和配置，还有一个文件：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">&lt;install-path&gt;/secret.txt        32 字节，非 JWT，高熵</span><br></pre></td></tr></table></figure>
+
+<p>一个 32 字节的高熵字符串，放在 agent 安装目录下，名字还叫 <code>secret.txt</code> —— 这在 Fleet 类架构里是什么，不用猜。</p>
+<p>为了确认而不是猜，我继续看了两件事：</p>
+<p><strong>① <code>postinstall</code> 脚本做了什么？</strong></p>
+<p>结论：<strong>没有网络请求</strong>，只是建符号链接、注册 launchd 任务。</p>
+<p>这一条很重要。它意味着 <code>secret.txt</code> 是<strong>安装时唯一的 enrollment 凭据</strong>，不是”先装好再联网领取”。</p>
+<p><strong>② Linux 和 Windows 包里也有吗？</strong></p>
+<p>结论：<strong>没有</strong>。<code>.deb</code> 和 <code>.msi</code> 里都没有这个文件。</p>
+<p>所以这个暴露是 <strong>macOS 包专属的</strong>。这个结论让报告更精确，也帮厂商缩小了修复范围。</p>
+<h2 id="五、证明它”活的”：三步，缺一不可"><a href="#五、证明它”活的”：三步，缺一不可" class="headerlink" title="五、证明它”活的”：三步，缺一不可"></a>五、证明它”活的”：三步，缺一不可</h2><p>拿到 secret 之后，我没有直接写”这是可用的凭据”。我用三步把它钉死，每一步都是为了排除一种反驳：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>请求</th>
+<th>结果</th>
+<th>排除了什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>① 负面对照</td>
+<td>用<strong>随机生成的 32 字符</strong>去注册</td>
+<td><code>401</code> <code>&quot;no matching secret found&quot;</code></td>
+<td>证明服务端<strong>真的在校验</strong> secret，不是谁都能进</td>
+</tr>
+<tr>
+<td>② 正证</td>
+<td>用<strong>包里的</strong> secret 去注册</td>
+<td><code>200</code> + <code>node_key</code></td>
+<td>证明这个 secret <strong>有效</strong></td>
+</tr>
+<tr>
+<td>③ 取配置</td>
+<td>用 <code>node_key</code> 拉配置</td>
+<td><code>200</code> + 租户配置</td>
+<td>证明这台机器<strong>已被当成该租户的正常终端</strong></td>
+</tr>
+</tbody></table>
+<p>第 ① 步是最容易被跳过、也最不能跳过的一步。</p>
+<p>如果我不做负面对照，triage 完全可以说”你们那个端点本来就是开放的，跟 secret 无关”。<strong>有了 401 的报错原文（”no matching secret found”），这个说法就不成立了——服务端明确告诉你在查 secret。</strong></p>
+<p>第 ③ 步拿回来的配置里包含 <code>decorators</code>、<code>options.distributed_interval</code>、<code>distributed_plugin</code>、<code>disable_distributed: false</code> —— 这些字段说明<strong>这台机器不只是”连上了”，而是被当作完全纳管的终端在下发策略</strong>。</p>
+<h2 id="六、为什么我在自己工作区里做完整验证"><a href="#六、为什么我在自己工作区里做完整验证" class="headerlink" title="六、为什么我在自己工作区里做完整验证"></a>六、为什么我在自己工作区里做完整验证</h2><p>这里有个判断，我认为是这篇报告能被快速接受的关键。</p>
+<p>我可以只验证”secret 被 200 接受”就收工。但那样的话，<strong>“能接管整个舰队”就只是一个推论</strong>。</p>
+<p>所以我做了完整的端到端验证，但<strong>严格限制在我自己创建的 trial 工作区里</strong>：</p>
+<ol>
+<li>注册一个免费 trial 工作区（拿到自己的 workspace ID）</li>
+<li>用这个 ID 走<strong>同样的未授权下载路径</strong>，拿到我自己租户的安装包</li>
+<li>从包里取出 secret</li>
+<li>用它去注册一台”假终端”</li>
+<li>确认拉回来的配置<strong>是我自己租户的配置</strong></li>
+<li>全程随机 secret 做对照</li>
+</ol>
+<p>这样做的效果是：</p>
+<ul>
+<li>我证明了<strong>完整攻击链</strong>（下载 → 提 secret → 注册 → 拉配置）</li>
+<li>但<strong>我一次都没有碰别人的租户</strong></li>
+<li>报告里可以写：”在研究者自建的工作区上完成端到端验证，未访问任何其他租户”</li>
+</ul>
+<p><strong>这句话的分量非常大。</strong> 它把一份”疑似高危”变成了一份”高危且可复现、且无越界”的报告。</p>
+<blockquote>
+<p>这个套路我后来固定下来：<strong>遇到”可能影响其他租户”的洞，先自建一个租户，在自己的租户上打穿，再声明边界。</strong> 别去碰别人的数据，一次都不行。</p>
+</blockquote>
+<h2 id="七、定级的纠结：Medium-还是-High"><a href="#七、定级的纠结：Medium-还是-High" class="headerlink" title="七、定级的纠结：Medium 还是 High"></a>七、定级的纠结：Medium 还是 High</h2><p>我在定级上犹豫了很久，最后提交时用的是偏保守的口径。</p>
+<p><strong>往上抬的理由：</strong></p>
+<ul>
+<li>拿到 secret &#x3D; 可以把任意机器注册进租户舰队 &#x3D; 终端安全产品最核心的信任边界被破</li>
+<li>注册进来的机器能拉取租户的 osquery 配置（能推断出该租户监控了哪些路径、跑了哪些查询）</li>
+<li>不需要任何账号，只需要一个 6 字符 ID</li>
+</ul>
+<p><strong>往下压的理由：</strong></p>
+<ul>
+<li>我没有拿它去<strong>下发指令</strong>（比如触发一次查询），只做到”注册 + 拉配置”</li>
+<li>“能注册”离”能控制别人终端”还有一段距离（需要 Fleet 的查询&#x2F;分发能力，我没测）</li>
+<li>workspace ID 虽然容易拿到，但仍然需要一个<strong>有效的</strong> ID</li>
+</ul>
+<p>我最终按 Medium 提交，同时在报告里写了升级路径：</p>
+<blockquote>
+<p>若可证明注册进来的节点能触发 distributed query（从而读取该租户终端的实际数据），则应升级为 Critical。</p>
+</blockquote>
+<p><strong>厂商的修复比定级争议更快</strong> —— 提交当天就修了，我当天做了复验（三个 semi-private 相关的字段已被置空，无残留）。</p>
+<blockquote>
+<p>这里我想强调：<strong>定级保守不等于报告弱。</strong> 这份报告的说服力来自”负面对照 + 端到端 + 不越界”，不来自定级数字。</p>
+</blockquote>
+<h2 id="八、根因：一行”设计决定”"><a href="#八、根因：一行”设计决定”" class="headerlink" title="八、根因：一行”设计决定”"></a>八、根因：一行”设计决定”</h2><p>厂商其实知道这件事。他们的公开文档就是这么写的：用 workspace ID 参数跑安装脚本。</p>
+<p>所以根因不是”忘了鉴权”，而是：</p>
+<blockquote>
+<p><strong>产品把「工作区标识符」当成了「访问凭证」使用。</strong></p>
+</blockquote>
+<p>这个设计在什么情况下是合理的？只有在”workspace ID 是秘密”的前提下。</p>
+<p>而现实是：</p>
+<ul>
+<li>它出现在 URL 里（会被日志、截图、Referer 带走）</li>
+<li>它被打包进公开前端（52 个）</li>
+<li>它是 6 个字符（空间极小）</li>
+</ul>
+<p><strong>当”秘密”不再是秘密，整个模型就塌了。</strong></p>
+<h2 id="九、修复建议：我给的不是”加个鉴权”"><a href="#九、修复建议：我给的不是”加个鉴权”" class="headerlink" title="九、修复建议：我给的不是”加个鉴权”"></a>九、修复建议：我给的不是”加个鉴权”</h2><p>我在报告里给了三条，按优先级：</p>
+<ol>
+<li><strong>让安装包下载需要短期签名</strong>：应用层鉴权通过后签发一个带过期时间的 URL（类似预签名），而不是把 workspace ID 当密钥。</li>
+<li><strong>secret 不要烤进分发包</strong>：改成”安装后用一次性 token 换取 secret”，或者 per-device 派生。这样即使包被下载，secret 也不在包里。</li>
+<li><strong>workspace ID 与凭据解耦</strong>：ID 可以公开（它就是标识符），但<strong>不能作为授权依据</strong>。</li>
+</ol>
+<p>第三条是根本。前两条是缓解。</p>
+<h2 id="十、我没能证明什么（限制）"><a href="#十、我没能证明什么（限制）" class="headerlink" title="十、我没能证明什么（限制）"></a>十、我没能证明什么（限制）</h2><ul>
+<li><strong>没有触发 distributed query &#x2F; 下发指令</strong>。我只做到”注册成功 + 拉取配置”。</li>
+<li><strong>没有验证 Linux &#x2F; Windows 包</strong>是否在别的环节泄露凭据（我只确认了包里没有 <code>secret.txt</code>）。</li>
+<li><strong>没有验证其他 51 个 workspace ID</strong>是否全部有效。我测了 3 个，都是 200；随机 6 个作为对照，都是 404。</li>
+<li><strong>没有测试 workspace 被删除后 secret 是否失效</strong>。</li>
+<li>关于”52 个 ID 是怎么进到 bundle 里的”，我<strong>没有</strong>做归因分析（可能是默认租户列表、也可能是示例数据），报告里只陈述”存在”这一事实。</li>
+</ul>
+<h2 id="十一、沉淀：评估”标识符当凭证”的清单"><a href="#十一、沉淀：评估”标识符当凭证”的清单" class="headerlink" title="十一、沉淀：评估”标识符当凭证”的清单"></a>十一、沉淀：评估”标识符当凭证”的清单</h2><p><strong>识别</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 某个 URL &#x2F; 参数 &#x2F; 路径段，是不是唯一的访问控制</li>
+<li><input disabled="" type="checkbox"> 去掉它，请求是 401&#x2F;403，还是 404（404 说明它同时也是”存在性”判据）</li>
+</ul>
+<p><strong>评估这个标识符有多”秘密”</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 它出现在前端 bundle 里吗（grep 生产 JS）</li>
+<li><input disabled="" type="checkbox"> 它出现在 URL 路径 &#x2F; 查询串里吗</li>
+<li><input disabled="" type="checkbox"> 它出现在文档、示例、截图里吗</li>
+<li><input disabled="" type="checkbox"> 它的熵有多大（6 字符 base36 ≈ 21 亿，看起来不小，但只要有分发渠道就等于公开）</li>
+<li><input disabled="" type="checkbox"> 它是否可枚举 &#x2F; 可预测</li>
+</ul>
+<p><strong>评估拿到它之后能得到什么</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 只是下载一个公开的安装包？（低）</li>
+<li><input disabled="" type="checkbox"> 包里有没有嵌入凭据？（<strong>这一步最关键，很多人不拆包就收工了</strong>）</li>
+<li><input disabled="" type="checkbox"> 那个凭据能不能换到会话 &#x2F; 注册 &#x2F; 拉配置？</li>
+<li><input disabled="" type="checkbox"> 能不能进一步下发指令 &#x2F; 读数据？（决定 Critical 与否）</li>
+</ul>
+<p><strong>验证纪律</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 自建租户，在自己租户里打穿</li>
+<li><input disabled="" type="checkbox"> 负面对照（随机值 → 401）</li>
+<li><input disabled="" type="checkbox"> 明确声明”未访问其他租户”</li>
+</ul>
+<h2 id="十二、一点体会"><a href="#十二、一点体会" class="headerlink" title="十二、一点体会"></a>十二、一点体会</h2><p>这个洞让我改了一个习惯：<strong>开始认真拆安装包。</strong></p>
+<p>以前我测 SaaS 产品，习惯停留在 Web&#x2F;API 层。但这次的教训是——<strong>产品的信任边界可能不在 API 上，而在”分发物”里</strong>。安装包、CLI 二进制、浏览器扩展、移动 App、Docker 镜像、Helm chart……</p>
+<p>这些东西有个共同点：<strong>它们必须在”没有用户凭据”的情况下自举。</strong> 而自举就需要某种内置凭据或可预测的引导流程。<strong>这就是信任边界最薄的地方。</strong></p>
+<p>所以现在我打任何 SaaS，都会问一句：</p>
+<blockquote>
+<p><strong>它的客户端是怎么第一次连上服务端的？</strong></p>
+</blockquote>
+<p>那个”第一次”里，通常藏着最不该硬编码的东西。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online">小屁孩</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online/2026/11/23/07-workspace-id-as-credential/">https://www.xiaopihai.online/2026/11/23/07-workspace-id-as-credential/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://www.xiaopihai.online" target="_blank">小屁孩的安全博客</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E8%AE%BF%E9%97%AE%E6%8E%A7%E5%88%B6/">访问控制</a><a class="post-meta__tags" href="/tags/%E4%BF%A1%E6%81%AF%E6%B3%84%E9%9C%B2/">信息泄露</a><a class="post-meta__tags" href="/tags/%E7%99%BD%E7%9B%92%E5%AE%A1%E8%AE%A1/">白盒审计</a></div><div class="post-share"><div class="social-share" data-image="/img/WZ11.webp" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">小屁孩</div><div class="author-info-description">渗透测试、安全研究、免杀对抗、漏洞分析</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/maoyichen13"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#TL-DR"><span class="toc-number">1.</span> <span class="toc-text">TL;DR</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E8%BF%99%E4%B8%AA%E6%B4%9E%E6%98%AF%E2%80%9D%E9%A1%BA%E7%9D%80%E6%AD%A3%E5%B8%B8%E6%B5%81%E7%A8%8B%E2%80%9D%E5%8F%91%E7%8E%B0%E7%9A%84"><span class="toc-number">2.</span> <span class="toc-text">一、这个洞是”顺着正常流程”发现的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E8%84%9A%E6%9C%AC%E6%AF%94%E6%96%87%E6%A1%A3%E8%AF%9A%E5%AE%9E"><span class="toc-number">3.</span> <span class="toc-text">二、脚本比文档诚实</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E8%BF%99%E4%B8%AA%E5%81%87%E8%AE%BE%E6%9C%89%E5%A4%9A%E8%84%86%E5%BC%B1"><span class="toc-number">4.</span> <span class="toc-text">三、这个假设有多脆弱</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E8%BD%AC%E6%8A%98%EF%BC%9A%E5%AE%89%E8%A3%85%E5%8C%85%E9%87%8C%E6%9C%89%E4%BB%80%E4%B9%88"><span class="toc-number">5.</span> <span class="toc-text">四、转折：安装包里有什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E8%AF%81%E6%98%8E%E5%AE%83%E2%80%9D%E6%B4%BB%E7%9A%84%E2%80%9D%EF%BC%9A%E4%B8%89%E6%AD%A5%EF%BC%8C%E7%BC%BA%E4%B8%80%E4%B8%8D%E5%8F%AF"><span class="toc-number">6.</span> <span class="toc-text">五、证明它”活的”：三步，缺一不可</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E5%9C%A8%E8%87%AA%E5%B7%B1%E5%B7%A5%E4%BD%9C%E5%8C%BA%E9%87%8C%E5%81%9A%E5%AE%8C%E6%95%B4%E9%AA%8C%E8%AF%81"><span class="toc-number">7.</span> <span class="toc-text">六、为什么我在自己工作区里做完整验证</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E5%AE%9A%E7%BA%A7%E7%9A%84%E7%BA%A0%E7%BB%93%EF%BC%9AMedium-%E8%BF%98%E6%98%AF-High"><span class="toc-number">8.</span> <span class="toc-text">七、定级的纠结：Medium 还是 High</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E6%A0%B9%E5%9B%A0%EF%BC%9A%E4%B8%80%E8%A1%8C%E2%80%9D%E8%AE%BE%E8%AE%A1%E5%86%B3%E5%AE%9A%E2%80%9D"><span class="toc-number">9.</span> <span class="toc-text">八、根因：一行”设计决定”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81%E4%BF%AE%E5%A4%8D%E5%BB%BA%E8%AE%AE%EF%BC%9A%E6%88%91%E7%BB%99%E7%9A%84%E4%B8%8D%E6%98%AF%E2%80%9D%E5%8A%A0%E4%B8%AA%E9%89%B4%E6%9D%83%E2%80%9D"><span class="toc-number">10.</span> <span class="toc-text">九、修复建议：我给的不是”加个鉴权”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E3%80%81%E6%88%91%E6%B2%A1%E8%83%BD%E8%AF%81%E6%98%8E%E4%BB%80%E4%B9%88%EF%BC%88%E9%99%90%E5%88%B6%EF%BC%89"><span class="toc-number">11.</span> <span class="toc-text">十、我没能证明什么（限制）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E4%B8%80%E3%80%81%E6%B2%89%E6%B7%80%EF%BC%9A%E8%AF%84%E4%BC%B0%E2%80%9D%E6%A0%87%E8%AF%86%E7%AC%A6%E5%BD%93%E5%87%AD%E8%AF%81%E2%80%9D%E7%9A%84%E6%B8%85%E5%8D%95"><span class="toc-number">12.</span> <span class="toc-text">十一、沉淀：评估”标识符当凭证”的清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E4%BA%8C%E3%80%81%E4%B8%80%E7%82%B9%E4%BD%93%E4%BC%9A"><span class="toc-number">13.</span> <span class="toc-text">十二、一点体会</span></a></li></ol></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By 小屁孩</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.5"></script><script src="/js/main.js?v=5.5.5"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>

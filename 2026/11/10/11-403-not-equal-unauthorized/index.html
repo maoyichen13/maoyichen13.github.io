@@ -1,0 +1,362 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>403 不等于未授权：一次我主动撤回的报告 | 小屁孩的安全博客</title><meta name="author" content="小屁孩"><meta name="copyright" content="小屁孩"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="脱敏声明：本文不涉及任何具体厂商、域名与功能名称。所述产品以”某零售 SaaS”代称。本文讨论的是判断方法，不包含任何可利用细节。相关项目为保密项目，文中不含任何项目特征。  写在前面我写过一份报告，落稿了、准备提交，最后自己撤回了。 原因很简单：我把”鉴权代码路径不一致”当成了”业务未授权”。 这是个很典型的错误，而且越熟练的研究员越容易犯——因为它建立在”我有充分的技术证据”这个前提上，而技">
+<meta property="og:type" content="article">
+<meta property="og:title" content="403 不等于未授权：一次我主动撤回的报告">
+<meta property="og:url" content="https://www.xiaopihai.online/2026/11/10/11-403-not-equal-unauthorized/index.html">
+<meta property="og:site_name" content="小屁孩的安全博客">
+<meta property="og:description" content="脱敏声明：本文不涉及任何具体厂商、域名与功能名称。所述产品以”某零售 SaaS”代称。本文讨论的是判断方法，不包含任何可利用细节。相关项目为保密项目，文中不含任何项目特征。  写在前面我写过一份报告，落稿了、准备提交，最后自己撤回了。 原因很简单：我把”鉴权代码路径不一致”当成了”业务未授权”。 这是个很典型的错误，而且越熟练的研究员越容易犯——因为它建立在”我有充分的技术证据”这个前提上，而技">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://www.xiaopihai.online/img/WZ15.webp">
+<meta property="article:published_time" content="2026-11-10T12:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T09:05:59.625Z">
+<meta property="article:author" content="小屁孩">
+<meta property="article:tag" content="业务逻辑">
+<meta property="article:tag" content="工具与方法">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www.xiaopihai.online/img/WZ15.webp"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "403 不等于未授权：一次我主动撤回的报告",
+  "url": "https://www.xiaopihai.online/2026/11/10/11-403-not-equal-unauthorized/",
+  "image": "https://www.xiaopihai.online/img/WZ15.webp",
+  "datePublished": "2026-11-10T12:00:00.000Z",
+  "dateModified": "2026-12-30T09:05:59.625Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "小屁孩",
+      "url": "https://www.xiaopihai.online"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://www.xiaopihai.online/2026/11/10/11-403-not-equal-unauthorized/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1a1a')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '403 不等于未授权：一次我主动撤回的报告',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">小屁孩的安全博客</span></a><a class="nav-page-title" href="/"><span class="site-name">403 不等于未授权：一次我主动撤回的报告</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 思绪的停留点</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">403 不等于未授权：一次我主动撤回的报告</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-categories"><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E6%96%B9%E6%B3%95%E8%AE%BA/">方法论</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><blockquote>
+<p><strong>脱敏声明</strong>：本文不涉及任何具体厂商、域名与功能名称。所述产品以”某零售 SaaS”代称。本文讨论的是<strong>判断方法</strong>，不包含任何可利用细节。相关项目为保密项目，文中不含任何项目特征。</p>
+</blockquote>
+<h2 id="写在前面"><a href="#写在前面" class="headerlink" title="写在前面"></a>写在前面</h2><p>我写过一份报告，落稿了、准备提交，最后自己撤回了。</p>
+<p>原因很简单：<strong>我把”鉴权代码路径不一致”当成了”业务未授权”。</strong></p>
+<p>这是个很典型的错误，而且<strong>越熟练的研究员越容易犯</strong>——因为它建立在”我有充分的技术证据”这个前提上，而技术证据在这个场景里恰恰是误导。</p>
+<p>这篇讲我做错了什么、怎么发现的、以及”403 不等于未授权”这句话到底什么意思。</p>
+<hr>
+<h2 id="一、我当时看到什么"><a href="#一、我当时看到什么" class="headerlink" title="一、我当时看到什么"></a>一、我当时看到什么</h2><p>那是一个多角色的管理后台。产品里有明确的权限模型：</p>
+<ul>
+<li>管理员（Admin）：全权限</li>
+<li>收银员&#x2F;普通员工（Cashier）：受限权限，权限点是一份明确的清单</li>
+</ul>
+<p>我拿到一个 Cashier 账号，权限清单里<strong>没有</strong>“管理某一类业务对象”这一项。</p>
+<p>然后我做了标准的测试：用 Cashier 的会话去调用”管理这类对象”的接口。</p>
+<p>结果：<strong>成功。</strong> 返回 200，对象被创建了。</p>
+<p>接着我做了一套非常完整的对照——这套对照现在看起来做得<strong>太”完整”了</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>测试</th>
+<th>结果</th>
+<th>我当时的解读</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cashier 调用该接口</td>
+<td>200</td>
+<td>越权</td>
+</tr>
+<tr>
+<td>Admin 调用同一接口</td>
+<td>200</td>
+<td>正常</td>
+</tr>
+<tr>
+<td>Cashier 调用<strong>相邻的</strong>其他管理接口（4 个）</td>
+<td>全部 403</td>
+<td>说明鉴权体系存在</td>
+</tr>
+<tr>
+<td>Cashier 的权限清单</td>
+<td>不含该项</td>
+<td>说明权限设计上不该允许</td>
+</tr>
+<tr>
+<td>前端页面：Cashier 直接访问该功能页</td>
+<td>被拒（”无权限”）</td>
+<td><strong>说明这是非设计行为</strong></td>
+</tr>
+</tbody></table>
+<p>证据链看起来很漂亮：<strong>技术层面 200 vs 403 的对照 + 权限清单 + 前端拒绝</strong>。</p>
+<p>我甚至专门写了”UI 对照”这一节，认为它是最有力的证据——前端明确拒绝 Cashier 进入那个页面，说明产品设计上就是不给这个权限。</p>
+<h2 id="二、我错在哪：只看了”一个”-UI-页面"><a href="#二、我错在哪：只看了”一个”-UI-页面" class="headerlink" title="二、我错在哪：只看了”一个” UI 页面"></a>二、我错在哪：只看了”一个” UI 页面</h2><p>问题就在最后那条。我测的 UI 是<strong>一个特定入口</strong>：</p>
+<p>我直接访问那个功能的<strong>主页面 URL</strong>，Cashier 会话被拦到”无权限”页面。</p>
+<p>我据此判断：”设计上 Cashier 不应该能做这件事。”</p>
+<p><strong>但我没有检查另一个东西：Cashier 的导航菜单里，有没有进入这个功能的入口。</strong></p>
+<h2 id="三、发现真相的那一刻"><a href="#三、发现真相的那一刻" class="headerlink" title="三、发现真相的那一刻"></a>三、发现真相的那一刻</h2><p>我在复核的时候，点开了 Cashier 账号的<strong>完整导航菜单</strong>（就是登录后左边那排菜单）。</p>
+<p>然后我看到了那个功能的入口。</p>
+<p>点进去——<strong>完整的、和 Admin 一模一样的界面</strong>。</p>
+<p>创建、编辑、删除，全都在，全都能用。</p>
+<p>也就是说：</p>
+<ul>
+<li>我直接敲 URL 访问的那个”主页面”，是<strong>旧版本&#x2F;另一个路由</strong></li>
+<li>产品实际给 Cashier 提供的，是<strong>菜单里的那个入口</strong></li>
+<li>这个功能<strong>本来就是开放给 Cashier 的</strong></li>
+</ul>
+<p><strong>前端那个”无权限”页面，不是权限控制，是一个过时的路由。</strong></p>
+<h2 id="四、这意味着什么"><a href="#四、这意味着什么" class="headerlink" title="四、这意味着什么"></a>四、这意味着什么</h2><p>如果 Cashier 本来就能管理这类对象，那么：</p>
+<table>
+<thead>
+<tr>
+<th>我当时的证据</th>
+<th>真实含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API 返回 200</td>
+<td><strong>设计如此</strong>，不是越权</td>
+</tr>
+<tr>
+<td>权限清单里没有该项</td>
+<td>权限清单不完整，或者该功能的权限点命名不同</td>
+</tr>
+<tr>
+<td>相邻接口返回 403</td>
+<td>说明那些功能<strong>确实</strong>受限，与这个功能无关</td>
+</tr>
+<tr>
+<td>直接访问主页面被拒</td>
+<td>那个路由已废弃，不是权限控制</td>
+</tr>
+</tbody></table>
+<p><strong>我的整条证据链，全部有”另一种解释”。</strong></p>
+<p>而我没做的那一步——看菜单——只需要 10 秒。</p>
+<h2 id="五、为什么这个错误特别危险"><a href="#五、为什么这个错误特别危险" class="headerlink" title="五、为什么这个错误特别危险"></a>五、为什么这个错误特别危险</h2><p>我觉得有四个原因，值得逐条说：</p>
+<h3 id="5-1-技术证据越充分，越容易确认偏误"><a href="#5-1-技术证据越充分，越容易确认偏误" class="headerlink" title="5.1 技术证据越充分，越容易确认偏误"></a>5.1 技术证据越充分，越容易确认偏误</h3><p>我做了 5 组对照，每组都”指向越权”。这种时候人的心理是”证据这么多，肯定成立”。</p>
+<p><strong>但漏洞成立不成立，不取决于证据数量，取决于”有没有替代解释”。</strong></p>
+<h3 id="5-2-403-对照证明的是”代码路径不同”，不是”业务不允许”"><a href="#5-2-403-对照证明的是”代码路径不同”，不是”业务不允许”" class="headerlink" title="5.2 403 对照证明的是”代码路径不同”，不是”业务不允许”"></a>5.2 403 对照证明的是”代码路径不同”，不是”业务不允许”</h3><p>这是我当时最大的概念错误。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">接口 A 返回 403，接口 B 返回 200</span><br><span class="line">    ↓</span><br><span class="line">能推出的结论：A 和 B 走了不同的鉴权代码路径</span><br><span class="line">    ↓</span><br><span class="line">不能推出的结论：B 的业务语义上不该被这个角色调用</span><br></pre></td></tr></table></figure>
+
+<p><strong>技术上的”鉴权不一致”和业务上的”未授权”是两件事。</strong> 前者是代码问题，后者是产品问题。</p>
+<p>在很多系统里，鉴权代码写得”不一致”是常态——有的功能用装饰器，有的写在视图里，有的靠前端路由。<strong>不一致本身不是漏洞。</strong></p>
+<h3 id="5-3-权限清单不等于产品意图"><a href="#5-3-权限清单不等于产品意图" class="headerlink" title="5.3 权限清单不等于产品意图"></a>5.3 权限清单不等于产品意图</h3><p>我拿”权限清单里没有这一项”当依据。但清单可能是：</p>
+<ul>
+<li>不完整的（新功能没加进去）</li>
+<li>命名不同的（这个功能的权限点叫别的名字）</li>
+<li>已经废弃的（产品改过权限模型）</li>
+</ul>
+<p><strong>清单是”文档”，菜单才是”产品实际行为”。</strong></p>
+<h3 id="5-4-同一个功能的多个入口，权限可能不一样"><a href="#5-4-同一个功能的多个入口，权限可能不一样" class="headerlink" title="5.4 同一个功能的多个入口，权限可能不一样"></a>5.4 同一个功能的多个入口，权限可能不一样</h3><p>很多后台产品在迭代中会留下<strong>多个入口</strong>指向同一个功能：</p>
+<ul>
+<li>旧版路由（已废弃，但还在代码里）</li>
+<li>新版路由（菜单里）</li>
+<li>快捷入口（从别的页面跳过来）</li>
+</ul>
+<p><strong>你测的那个入口被拒绝，不代表功能被限制。</strong></p>
+<h2 id="六、我撤回了什么，保留了什么"><a href="#六、我撤回了什么，保留了什么" class="headerlink" title="六、我撤回了什么，保留了什么"></a>六、我撤回了什么，保留了什么</h2><h3 id="撤回的"><a href="#撤回的" class="headerlink" title="撤回的"></a>撤回的</h3><p>那份”某类对象的 CRUD 越权写”报告，我撤回了，移到了”已否证”目录。</p>
+<p><strong>没有提交。</strong> 因为如果交了，triage 会说”Cashier 本来就能用这个功能，请看我们的功能文档”，然后我会损失一次可信度。</p>
+<h3 id="保留的"><a href="#保留的" class="headerlink" title="保留的"></a>保留的</h3><p>同一个项目里，<strong>另一个</strong>越权写报告我保留并提交了。它的关键区别是：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>撤回的那份</th>
+<th>保留的那份</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>功能在主菜单里对 Cashier 可见吗</td>
+<td>✅ <strong>可见</strong>（设计开放）</td>
+<td>❌ <strong>不可见</strong></td>
+</tr>
+<tr>
+<td>直接访问功能页</td>
+<td>被拒（旧路由）</td>
+<td><strong>被拒（无权限页）</strong></td>
+</tr>
+<tr>
+<td>但 API 可调用</td>
+<td>200</td>
+<td>200</td>
+</tr>
+<tr>
+<td>结论</td>
+<td>设计如此</td>
+<td><strong>越权</strong></td>
+</tr>
+</tbody></table>
+<p>区别就在第一行：<strong>这个功能在 Cashier 的菜单里根本不存在。</strong></p>
+<p>也就是说：Cashier 从产品界面上<strong>没有办法自然地使用</strong>这个功能，但直接调 API 可以。这才是”越权”。</p>
+<p><strong>同一套技术证据，配上不同的产品事实，结论完全相反。</strong></p>
+<h2 id="七、修正后的判断流程"><a href="#七、修正后的判断流程" class="headerlink" title="七、修正后的判断流程"></a>七、修正后的判断流程</h2><p>这个教训之后，我把”越权类”判断改成了一条强制的流程，<strong>顺序很重要</strong>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">第 1 步：这个功能，在该角色的&quot;自然使用路径&quot;里存在吗？</span><br><span class="line">    ├─ 菜单里有入口 → 打开它 → 能用吗？</span><br><span class="line">    │       ├─ 能用 → ❌ 不是越权（设计开放），停</span><br><span class="line">    │       └─ 打不开/被拒 → 继续第 2 步</span><br><span class="line">    └─ 菜单里没有入口 → 继续第 2 步</span><br><span class="line"></span><br><span class="line">第 2 步：直接调 API 能成功吗？</span><br><span class="line">    ├─ 成功 → ✅ 越权候选</span><br><span class="line">    └─ 失败 → ❌ 无越权</span><br><span class="line"></span><br><span class="line">第 3 步：反证——这个&quot;成功&quot;有没有可能是另一条正当路径？</span><br><span class="line">    ├─ 该角色是否有其他方式获得这个能力（委托、共享、临时授权）</span><br><span class="line">    ├─ 这个对象是不是本来就在他的可见范围里</span><br><span class="line">    └─ 权限模型是否允许&quot;读自己创建的&quot;这类隐式授权</span><br></pre></td></tr></table></figure>
+
+<p><strong>第 1 步必须在第 2 步前面。</strong></p>
+<p>我以前的顺序是反的：先打 API（因为快），拿到 200 就兴奋，然后去找证据支撑。<strong>这叫确认偏误的工业化生产。</strong></p>
+<h2 id="八、为什么”UI-对照”仍然是必须的（但要换个用法）"><a href="#八、为什么”UI-对照”仍然是必须的（但要换个用法）" class="headerlink" title="八、为什么”UI 对照”仍然是必须的（但要换个用法）"></a>八、为什么”UI 对照”仍然是必须的（但要换个用法）</h2><p>不要因为这次翻车就不做 UI 对照。它是必需的——<strong>但它的作用变了</strong>：</p>
+<p>❌ 错误用法：UI 拒绝 &#x3D; 证明这是越权</p>
+<p>✅ 正确用法：<strong>UI 是我理解”产品意图”的信息源</strong></p>
+<p>具体要做两件事，<strong>都要做</strong>：</p>
+<ol>
+<li><strong>直接访问功能 URL</strong> —— 看有没有权限页（判断这个入口是否受控）</li>
+<li><strong>看该角色的导航菜单&#x2F;功能列表</strong> —— 看这个功能在不在里面（判断产品是否开放）</li>
+</ol>
+<p>第 2 件事只要 10 秒，但它是决定性的。</p>
+<blockquote>
+<p>一句话记忆：<strong>“打不开”和”不该打开”是两回事。菜单告诉我”该不该”，URL 只告诉我”这个门锁没锁”。</strong></p>
+</blockquote>
+<h2 id="九、这件事对我的影响"><a href="#九、这件事对我的影响" class="headerlink" title="九、这件事对我的影响"></a>九、这件事对我的影响</h2><p>有三个具体的变化：</p>
+<h3 id="9-1-我开始写”否证记录”"><a href="#9-1-我开始写”否证记录”" class="headerlink" title="9.1 我开始写”否证记录”"></a>9.1 我开始写”否证记录”</h3><p>每个项目我都有一个”已否证”清单，记录”看起来像洞、但不是”的方向及原因。</p>
+<p>这份清单的价值：</p>
+<ul>
+<li>防止我自己重复投入</li>
+<li>交付时能证明”我认真排除了”</li>
+<li><strong>最重要：它逼我明确写下”为什么不是”</strong></li>
+</ul>
+<p>写下来的时候，很多误判会自己暴露。</p>
+<h3 id="9-2-我开始主动撤回"><a href="#9-2-我开始主动撤回" class="headerlink" title="9.2 我开始主动撤回"></a>9.2 我开始主动撤回</h3><p>提交前我会做一次”反方自审”：<strong>假设我是厂商的 triage，我会怎么驳这份报告？</strong></p>
+<p>如果我能想到一个合理的反驳，而我又没法排除它——<strong>不交，或者先补证据。</strong></p>
+<p>撤回一份报告不丢人。<strong>被判”设计如此”才丢人</strong>，而且在平台记录里会留着。</p>
+<h3 id="9-3-我对”证据链漂亮”开始警惕"><a href="#9-3-我对”证据链漂亮”开始警惕" class="headerlink" title="9.3 我对”证据链漂亮”开始警惕"></a>9.3 我对”证据链漂亮”开始警惕</h3><p>现在如果一份报告的证据特别整齐（每一组对照都指向同一个结论），我反而会停下来想：</p>
+<blockquote>
+<p><strong>是不是我在按结论收集证据？</strong></p>
+</blockquote>
+<p>这不是自我怀疑，是方法论。<strong>好的调查应该有能力推翻自己的假设。</strong></p>
+<h2 id="十、一点体会"><a href="#十、一点体会" class="headerlink" title="十、一点体会"></a>十、一点体会</h2><p>“403 不等于未授权”这句话，我以前理解成”403 可能是 WAF 拦的，要再确认”。</p>
+<p>现在的理解完全不同：</p>
+<blockquote>
+<p><strong>403 只能证明”这个请求被拒绝了”，它不能证明”这个请求应该被拒绝”。</strong></p>
+<p><strong>同理，200 只能证明”这个请求被允许了”，它不能证明”这个请求不应该被允许”。</strong></p>
+</blockquote>
+<p>两个方向都需要<strong>产品事实</strong>来支撑。而产品事实不在 API 里，在菜单里、在文档里、在正常用户的操作路径里。</p>
+<p>我现在判断一个越权洞，会强制自己回答一句：</p>
+<blockquote>
+<p><strong>“如果我是这个角色的正常员工，我今天想干这件事，我在界面上怎么干？”</strong></p>
+</blockquote>
+<p>如果答案是”我在菜单里就能干”——那就不是洞。<br>如果答案是”我在界面上根本找不到这个功能”——那 API 的 200 就非常有价值。</p>
+<p><strong>技术告诉我”能不能”，产品告诉我”该不该”。漏洞是两者的差。</strong></p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online">小屁孩</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://www.xiaopihai.online/2026/11/10/11-403-not-equal-unauthorized/">https://www.xiaopihai.online/2026/11/10/11-403-not-equal-unauthorized/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://www.xiaopihai.online" target="_blank">小屁孩的安全博客</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E4%B8%9A%E5%8A%A1%E9%80%BB%E8%BE%91/">业务逻辑</a><a class="post-meta__tags" href="/tags/%E5%B7%A5%E5%85%B7%E4%B8%8E%E6%96%B9%E6%B3%95/">工具与方法</a></div><div class="post-share"><div class="social-share" data-image="/img/WZ15.webp" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/TX.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">小屁孩</div><div class="author-info-description">渗透测试、安全研究、免杀对抗、漏洞分析</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/maoyichen13"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%99%E5%9C%A8%E5%89%8D%E9%9D%A2"><span class="toc-number">1.</span> <span class="toc-text">写在前面</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E6%88%91%E5%BD%93%E6%97%B6%E7%9C%8B%E5%88%B0%E4%BB%80%E4%B9%88"><span class="toc-number">2.</span> <span class="toc-text">一、我当时看到什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E6%88%91%E9%94%99%E5%9C%A8%E5%93%AA%EF%BC%9A%E5%8F%AA%E7%9C%8B%E4%BA%86%E2%80%9D%E4%B8%80%E4%B8%AA%E2%80%9D-UI-%E9%A1%B5%E9%9D%A2"><span class="toc-number">3.</span> <span class="toc-text">二、我错在哪：只看了”一个” UI 页面</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E5%8F%91%E7%8E%B0%E7%9C%9F%E7%9B%B8%E7%9A%84%E9%82%A3%E4%B8%80%E5%88%BB"><span class="toc-number">4.</span> <span class="toc-text">三、发现真相的那一刻</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E8%BF%99%E6%84%8F%E5%91%B3%E7%9D%80%E4%BB%80%E4%B9%88"><span class="toc-number">5.</span> <span class="toc-text">四、这意味着什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%99%E4%B8%AA%E9%94%99%E8%AF%AF%E7%89%B9%E5%88%AB%E5%8D%B1%E9%99%A9"><span class="toc-number">6.</span> <span class="toc-text">五、为什么这个错误特别危险</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E6%8A%80%E6%9C%AF%E8%AF%81%E6%8D%AE%E8%B6%8A%E5%85%85%E5%88%86%EF%BC%8C%E8%B6%8A%E5%AE%B9%E6%98%93%E7%A1%AE%E8%AE%A4%E5%81%8F%E8%AF%AF"><span class="toc-number">6.1.</span> <span class="toc-text">5.1 技术证据越充分，越容易确认偏误</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-403-%E5%AF%B9%E7%85%A7%E8%AF%81%E6%98%8E%E7%9A%84%E6%98%AF%E2%80%9D%E4%BB%A3%E7%A0%81%E8%B7%AF%E5%BE%84%E4%B8%8D%E5%90%8C%E2%80%9D%EF%BC%8C%E4%B8%8D%E6%98%AF%E2%80%9D%E4%B8%9A%E5%8A%A1%E4%B8%8D%E5%85%81%E8%AE%B8%E2%80%9D"><span class="toc-number">6.2.</span> <span class="toc-text">5.2 403 对照证明的是”代码路径不同”，不是”业务不允许”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-%E6%9D%83%E9%99%90%E6%B8%85%E5%8D%95%E4%B8%8D%E7%AD%89%E4%BA%8E%E4%BA%A7%E5%93%81%E6%84%8F%E5%9B%BE"><span class="toc-number">6.3.</span> <span class="toc-text">5.3 权限清单不等于产品意图</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-4-%E5%90%8C%E4%B8%80%E4%B8%AA%E5%8A%9F%E8%83%BD%E7%9A%84%E5%A4%9A%E4%B8%AA%E5%85%A5%E5%8F%A3%EF%BC%8C%E6%9D%83%E9%99%90%E5%8F%AF%E8%83%BD%E4%B8%8D%E4%B8%80%E6%A0%B7"><span class="toc-number">6.4.</span> <span class="toc-text">5.4 同一个功能的多个入口，权限可能不一样</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E6%88%91%E6%92%A4%E5%9B%9E%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%8C%E4%BF%9D%E7%95%99%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-number">7.</span> <span class="toc-text">六、我撤回了什么，保留了什么</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%92%A4%E5%9B%9E%E7%9A%84"><span class="toc-number">7.1.</span> <span class="toc-text">撤回的</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BF%9D%E7%95%99%E7%9A%84"><span class="toc-number">7.2.</span> <span class="toc-text">保留的</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E4%BF%AE%E6%AD%A3%E5%90%8E%E7%9A%84%E5%88%A4%E6%96%AD%E6%B5%81%E7%A8%8B"><span class="toc-number">8.</span> <span class="toc-text">七、修正后的判断流程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E4%B8%BA%E4%BB%80%E4%B9%88%E2%80%9DUI-%E5%AF%B9%E7%85%A7%E2%80%9D%E4%BB%8D%E7%84%B6%E6%98%AF%E5%BF%85%E9%A1%BB%E7%9A%84%EF%BC%88%E4%BD%86%E8%A6%81%E6%8D%A2%E4%B8%AA%E7%94%A8%E6%B3%95%EF%BC%89"><span class="toc-number">9.</span> <span class="toc-text">八、为什么”UI 对照”仍然是必须的（但要换个用法）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81%E8%BF%99%E4%BB%B6%E4%BA%8B%E5%AF%B9%E6%88%91%E7%9A%84%E5%BD%B1%E5%93%8D"><span class="toc-number">10.</span> <span class="toc-text">九、这件事对我的影响</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#9-1-%E6%88%91%E5%BC%80%E5%A7%8B%E5%86%99%E2%80%9D%E5%90%A6%E8%AF%81%E8%AE%B0%E5%BD%95%E2%80%9D"><span class="toc-number">10.1.</span> <span class="toc-text">9.1 我开始写”否证记录”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-2-%E6%88%91%E5%BC%80%E5%A7%8B%E4%B8%BB%E5%8A%A8%E6%92%A4%E5%9B%9E"><span class="toc-number">10.2.</span> <span class="toc-text">9.2 我开始主动撤回</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-3-%E6%88%91%E5%AF%B9%E2%80%9D%E8%AF%81%E6%8D%AE%E9%93%BE%E6%BC%82%E4%BA%AE%E2%80%9D%E5%BC%80%E5%A7%8B%E8%AD%A6%E6%83%95"><span class="toc-number">10.3.</span> <span class="toc-text">9.3 我对”证据链漂亮”开始警惕</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E3%80%81%E4%B8%80%E7%82%B9%E4%BD%93%E4%BC%9A"><span class="toc-number">11.</span> <span class="toc-text">十、一点体会</span></a></li></ol></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By 小屁孩</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.5"></script><script src="/js/main.js?v=5.5.5"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
